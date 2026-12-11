@@ -16,6 +16,7 @@ import userEvent from '@testing-library/user-event'
 
 import { iniciarSesion } from '../services/api.js'
 import { leerSesion } from '../services/sesion.js'
+import { jwtPrueba } from '../test/jwtPrueba.js'
 import LoginForm from './LoginForm.jsx'
 
 // SIMULAR LA NAVEGACIÓN DE REACT ROUTER
@@ -155,7 +156,7 @@ describe('LoginForm - Perfulandia', () => {
 
   test.each([['ADMINISTRADOR', '/admin'], ['CLIENTE', '/productos'], ['VENDEDOR', '/pedidos']])(
     'guarda el JWT y dirige al usuario con rol %s', async (rol, destino) => {
-      const usuario = { id: 3, nombre: 'Usuario', correo: 'prueba@perfulandia.cl', rol, token: 'jwt-de-prueba' }
+      const usuario = { id: 3, nombre: 'Usuario', correo: 'prueba@perfulandia.cl', rol, token: jwtPrueba() }
       iniciarSesion.mockResolvedValue(usuario)
       const onLogin = vi.fn()
       render(<LoginForm onLogin={onLogin} />)

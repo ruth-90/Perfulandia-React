@@ -2,7 +2,8 @@ import { Link } from 'react-router'
 
 export default function ProductoCatalogoCard({
   producto,
-  onAgregar
+  onAgregar,
+  puedeComprar = true
 }) {
   const sinStock = Number(producto.stock ?? 1) <= 0
 
@@ -61,20 +62,27 @@ export default function ProductoCatalogoCard({
               Ver detalle
             </Link>
 
-            <button
-              type="button"
-              className="btn btn-perfulandia w-100"
-              onClick={() => onAgregar(producto)}
-              disabled={sinStock}
-            >
-              {sinStock ? (
-                'Producto Agotado'
-              ) : (
-                <>
-                  <i className="bi bi-bag-plus"></i> Añadir al carrito
-                </>
-              )}
-            </button>
+            {puedeComprar ? (
+              <button
+                type="button"
+                className="btn btn-perfulandia w-100"
+                onClick={() => onAgregar(producto)}
+                disabled={sinStock}
+              >
+                {sinStock ? (
+                  'Producto Agotado'
+                ) : (
+                  <>
+                    <i className="bi bi-bag-plus"></i> Añadir al carrito
+                  </>
+                )}
+              </button>
+            ) : (
+              // VISTA DEL VENDEDOR: CONSULTA DE STOCK, SIN COMPRA
+              <p className="text-center small text-secondary mb-0">
+                Stock disponible: {Number(producto.stock ?? 0)} unidades
+              </p>
+            )}
           </div>
         </div>
       </div>

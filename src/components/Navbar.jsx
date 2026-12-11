@@ -5,6 +5,7 @@ import '../styles/navbar.css'
 export default function Navbar({
   cantidadCarrito = 0,
   usuarioActivo,
+  puedeComprar = true,
   onCerrarSesion
 }) {
 
@@ -281,18 +282,20 @@ export default function Navbar({
 
                 )}
 
-                {/* CARRITO DE COMPRAS */}
-                <NavLink
-                  to="/carrito"
-                  className="carrito-link position-relative"
-                  aria-label="Carrito de compras"
-                >
-                  <i className="bi bi-bag"></i>
+                {/* CARRITO DE COMPRAS (NO SE MUESTRA AL VENDEDOR) */}
+                {puedeComprar && (
+                  <NavLink
+                    to="/carrito"
+                    className="carrito-link position-relative"
+                    aria-label="Carrito de compras"
+                  >
+                    <i className="bi bi-bag"></i>
 
-                  <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill contador-carrito">
-                    {cantidadCarrito}
-                  </span>
-                </NavLink>
+                    <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill contador-carrito">
+                      {cantidadCarrito}
+                    </span>
+                  </NavLink>
+                )}
 
               </div>
 

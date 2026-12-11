@@ -8,7 +8,7 @@ import { obtenerProductosApi } from '../services/productosApi.js'
 
 
 // COMPONENTE CON LA INFORMACIÓN DEL PERFUME
-function ContenidoDetalle({ producto, onAgregarProducto }) {
+function ContenidoDetalle({ producto, onAgregarProducto, puedeComprar = true }) {
 
     // STOCK OBTENIDO DIRECTAMENTE DESDE H2
     const stockDisponible = Number(producto.stock ?? 0)
@@ -158,7 +158,8 @@ function ContenidoDetalle({ producto, onAgregarProducto }) {
                         </div>
 
 
-                        {/* SELECTOR DE CANTIDAD */}
+                        {/* SELECTOR DE CANTIDAD (EL VENDEDOR SOLO CONSULTA EL STOCK) */}
+                        {puedeComprar ? (
                         <div className="mt-4">
 
                             <p className="form-label">
@@ -231,12 +232,18 @@ function ContenidoDetalle({ producto, onAgregarProducto }) {
                             </div>
 
                         </div>
+                        ) : (
+                            <p className="mt-4 text-secondary">
+                                Stock disponible: {stockDisponible} unidades
+                            </p>
+                        )}
 
 
                         {/* BOTONES */}
                         <div className="d-grid gap-3 mt-4">
 
                             {/* AGREGAR AL CARRITO */}
+                            {puedeComprar && (
                             <button
                                 type="button"
                                 className="btn btn-perfulandia btn-lg"
@@ -256,6 +263,7 @@ function ContenidoDetalle({ producto, onAgregarProducto }) {
                                 }
 
                             </button>
+                            )}
 
 
                             {/* VOLVER AL CATÁLOGO */}
@@ -283,7 +291,7 @@ function ContenidoDetalle({ producto, onAgregarProducto }) {
 
 
 // PÁGINA PRINCIPAL DE DETALLE
-export default function ProductoDetalle({ onAgregarProducto }) {
+export default function ProductoDetalle({ onAgregarProducto, puedeComprar = true }) {
 
     // OBTENER LOS PARÁMETROS DE LA URL
     const [parametros] = useSearchParams()
@@ -485,6 +493,7 @@ export default function ProductoDetalle({ onAgregarProducto }) {
                             key={productoSeleccionado.id}
                             producto={productoSeleccionado}
                             onAgregarProducto={onAgregarProducto}
+                            puedeComprar={puedeComprar}
                         />
 
                     )}

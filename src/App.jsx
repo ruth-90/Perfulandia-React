@@ -1,9 +1,11 @@
 
-import { Routes, Route, Navigate, useLocation } from 'react-router'
+import { Routes, Route, Link, useLocation } from 'react-router'
 import { useState, useEffect } from 'react'
 
 import Navbar from './components/Navbar.jsx'
 import Footer from './components/Footer.jsx'
+import RutaProtegida from './components/RutaProtegida.jsx'
+import AccesoDenegado from './pages/AccesoDenegado.jsx'
 
 import Inicio from './pages/Inicio.jsx'
 import Productos from './pages/Productos.jsx'
@@ -27,8 +29,9 @@ import AdminUsuarioForm from './pages/admin/AdminUsuarioForm.jsx'
 
 // CONEXIÓN CON EL BACKEND SPRING BOOT
 import { productosApi } from './services/api.js'
-import { eventoSesion, guardarSesion, leerSesion } from './services/sesion.js'
+import { eventoSesion, guardarSesion, leerSesion, tomarAvisoSesion } from './services/sesion.js'
 import { obtenerProductosApi } from './services/productosApi.js'
+import { useSesionSegura } from './services/useSesionSegura.js'
 
 import './App.css'
 
@@ -40,16 +43,29 @@ export default function App() {
   const esAdmin = location.pathname.startsWith('/admin')
 
   const [usuarioActivo, setUsuarioActivo] = useState(leerSesion)
-  const adminActivo = usuarioActivo?.rol === 'ADMINISTRADOR'
+
+  // AVISO CUANDO LA SESIÓN SE CIERRA POR TOKEN VENCIDO O RECHAZADO
+  const [avisoSesion, setAvisoSesion] = useState(tomarAvisoSesion)
+
+  // EL VENDEDOR SOLO CONSULTA: NO COMPRA NI USA EL CARRITO
+  const puedeComprar = usuarioActivo?.rol !== 'VENDEDOR'
 
   useEffect(() => {
-    const actualizarSesion = () => setUsuarioActivo(leerSesion())
+    const actualizarSesion = () => {
+      setUsuarioActivo(leerSesion())
+      const aviso = tomarAvisoSesion()
+      if (aviso) setAvisoSesion(aviso)
+    }
     window.addEventListener(eventoSesion, actualizarSesion)
     return () => window.removeEventListener(eventoSesion, actualizarSesion)
   }, [])
 
+  // RENOVAR EL TOKEN ANTES DE QUE VENZA O CERRAR LA SESIÓN SI CORRESPONDE
+  useSesionSegura(usuarioActivo)
+
   function actualizarUsuarioActivo(usuario) {
     if (!usuario) guardarSesion(null)
+    if (usuario) setAvisoSesion(null)
     setUsuarioActivo(usuario)
   }
 
@@ -169,6 +185,11 @@ export default function App() {
 
   // AGREGAR UN PRODUCTO AL CARRITO CON CONTROL DE STOCK
   async function agregarAlCarrito(producto, cantidad = 1) {
+
+    // EL VENDEDOR NO PUEDE AGREGAR PRODUCTOS AL CARRITO
+    if (!puedeComprar) {
+      return
+    }
 
     const cantidadAgregar =
       Number.isInteger(cantidad) && cantidad > 0
@@ -389,6 +410,7 @@ export default function App() {
         <Navbar
           cantidadCarrito={cantidadCarrito}
           usuarioActivo={usuarioActivo}
+          puedeComprar={puedeComprar}
           onCerrarSesion={() =>
             actualizarUsuarioActivo(null)
           }
@@ -398,6 +420,26 @@ export default function App() {
 
       {/* CONTENIDO PRINCIPAL */}
       <main className="flex-grow-1">
+
+        {/* AVISO DE SESIÓN VENCIDA */}
+        {avisoSesion === 'vencida' && !usuarioActivo && (
+          <div className="container mt-3">
+            <div className="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2 mb-0" role="alert">
+              <span>
+                <i className="bi bi-clock-history me-2" aria-hidden="true"></i>
+                Tu sesión expiró por seguridad. Vuelve a iniciar sesión para continuar.
+              </span>
+              <span className="d-flex gap-2">
+                {location.pathname !== '/login' && (
+                  <Link to="/login" className="btn btn-sm btn-perfulandia">Iniciar sesión</Link>
+                )}
+                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setAvisoSesion(null)}>
+                  Cerrar aviso
+                </button>
+              </span>
+            </div>
+          </div>
+        )}
 
         <Routes>
 
@@ -414,6 +456,7 @@ export default function App() {
             element={
               <Productos
                 onAgregarProducto={agregarAlCarrito}
+                puedeComprar={puedeComprar}
               />
             }
           />
@@ -425,6 +468,7 @@ export default function App() {
             element={
               <ProductoDetalle
                 onAgregarProducto={agregarAlCarrito}
+                puedeComprar={puedeComprar}
               />
             }
           />
@@ -467,77 +511,78 @@ export default function App() {
           />
 
 
-          <Route path="/pedidos" element={usuarioActivo
-            ? <Pedidos key={usuarioActivo.id ?? usuarioActivo.rol} rol={usuarioActivo.rol} />
-            : <Navigate to="/login" replace />
-          } />
+          {/* PEDIDOS: CLIENTE (MIS PEDIDOS), VENDEDOR Y ADMINISTRADOR */}
+          <Route
+            path="/pedidos"
+            element={
+              <RutaProtegida usuario={usuarioActivo} roles={['CLIENTE', 'VENDEDOR', 'ADMINISTRADOR']}>
+                <Pedidos key={usuarioActivo?.id ?? usuarioActivo?.rol} rol={usuarioActivo?.rol} />
+              </RutaProtegida>
+            }
+          />
 
-          {/* CARRITO */}
+          {/* CARRITO: VISITANTES, CLIENTES Y ADMINISTRADOR. EL VENDEDOR NO COMPRA */}
           <Route
             path="/carrito"
             element={
-              <Carrito
-                carrito={carrito}
-                onModificarCantidad={modificarCantidad}
-                onEliminarProducto={eliminarProducto}
-                onVaciarCarrito={vaciarCarrito}
-                usuarioActivo={usuarioActivo}
-              />
+              puedeComprar
+                ? (
+                  <Carrito
+                    carrito={carrito}
+                    onModificarCantidad={modificarCantidad}
+                    onEliminarProducto={eliminarProducto}
+                    onVaciarCarrito={vaciarCarrito}
+                    usuarioActivo={usuarioActivo}
+                  />
+                )
+                : <AccesoDenegado rol={usuarioActivo?.rol} />
             }
           />
 
 
-          {/* ADMINISTRACIÓN: DASHBOARD */}
+          {/* ADMINISTRACIÓN: SOLO EL ROL ADMINISTRADOR */}
           <Route
             path="/admin"
             element={
-              adminActivo
-                ? <AdminDashboard />
-                : <Navigate to="/login" replace />
+              <RutaProtegida usuario={usuarioActivo} roles={['ADMINISTRADOR']}>
+                <AdminDashboard />
+              </RutaProtegida>
             }
           />
 
-
-          {/* ADMINISTRACIÓN: PRODUCTOS */}
           <Route
             path="/admin/productos"
             element={
-              adminActivo
-                ? <AdminProductos />
-                : <Navigate to="/login" replace />
+              <RutaProtegida usuario={usuarioActivo} roles={['ADMINISTRADOR']}>
+                <AdminProductos />
+              </RutaProtegida>
             }
           />
 
-
-          {/* ADMINISTRACIÓN: CREAR Y EDITAR PRODUCTOS */}
           <Route
             path="/admin/producto-form"
             element={
-              adminActivo
-                ? <AdminProductoForm />
-                : <Navigate to="/login" replace />
+              <RutaProtegida usuario={usuarioActivo} roles={['ADMINISTRADOR']}>
+                <AdminProductoForm />
+              </RutaProtegida>
             }
           />
 
-
-          {/* ADMINISTRACIÓN: USUARIOS */}
           <Route
             path="/admin/usuarios"
             element={
-              adminActivo
-                ? <AdminUsuarios />
-                : <Navigate to="/login" replace />
+              <RutaProtegida usuario={usuarioActivo} roles={['ADMINISTRADOR']}>
+                <AdminUsuarios />
+              </RutaProtegida>
             }
           />
 
-
-          {/* ADMINISTRACIÓN: CREAR Y EDITAR USUARIOS */}
           <Route
             path="/admin/usuario-form"
             element={
-              adminActivo
-                ? <AdminUsuarioForm />
-                : <Navigate to="/login" replace />
+              <RutaProtegida usuario={usuarioActivo} roles={['ADMINISTRADOR']}>
+                <AdminUsuarioForm />
+              </RutaProtegida>
             }
           />
 

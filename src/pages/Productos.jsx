@@ -6,7 +6,7 @@ import { obtenerProductosApi } from '../services/productosApi.js'
 
 import ProductoCatalogoCard from '../components/ProductoCatalogoCard.jsx'
 
-export default function Productos({ onAgregarProducto }) {
+export default function Productos({ onAgregarProducto, puedeComprar = true }) {
 
     // LISTA DE PRODUCTOS RECIBIDA DESDE SPRING BOOT
     const [listaProductos, setListaProductos] = useState([])
@@ -245,6 +245,7 @@ export default function Productos({ onAgregarProducto }) {
                                         key={producto.id}
                                         producto={producto}
                                         onAgregar={agregarAlCarrito}
+                                        puedeComprar={puedeComprar}
                                     />
 
                                 ))}

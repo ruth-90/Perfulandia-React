@@ -24,6 +24,7 @@ import App from './App.jsx'
 
 // SERVICIOS CONECTADOS A SPRING BOOT
 import { productosApi } from './services/api.js'
+import { jwtPrueba } from './test/jwtPrueba.js'
 import { obtenerProductosApi } from './services/productosApi.js'
 
 
@@ -420,7 +421,7 @@ describe(
       async () => {
 
         // Simular sesión de administrador.
-        sessionStorage.setItem('perfulandiaSesion', JSON.stringify({ rol: 'ADMINISTRADOR', token: 'jwt-de-prueba' }))
+        sessionStorage.setItem('perfulandiaSesion', JSON.stringify({ rol: 'ADMINISTRADOR', token: jwtPrueba() }))
 
         mostrar('/admin')
 
