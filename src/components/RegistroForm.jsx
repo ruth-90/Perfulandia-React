@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { registrarUsuario } from '../services/api.js'
+import { rutValido } from '../services/validacionesUsuario.js'
 
 import { regionesComunas, formatearFecha, validarFechaNacimiento } from '../data/usuariosConfig.js'
 
@@ -68,6 +69,11 @@ export default function RegistroForm() {
 
         if (!/^[0-9]+[0-9K]$/.test(rut)) {
           return 'Ingrese el RUN sin puntos ni guion.'
+        }
+
+        // MISMA VALIDACIÓN DEL DÍGITO VERIFICADOR QUE HACE EL BACKEND
+        if (!rutValido(rut)) {
+          return 'El RUN ingresado no es válido. Revisa el dígito verificador.'
         }
 
         return ''

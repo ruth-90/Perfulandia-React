@@ -1,6 +1,22 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import AdminSidebar from '../../components/AdminSidebar.jsx'
+import {
+  actualizarUsuarioApi,
+  crearUsuarioApi,
+  leerErrorUsuario,
+  obtenerUsuarioApi
+} from '../../services/usuariosApi.js'
+import {
+  LIMITES_USUARIO,
+  correoValido,
+  dominioPermitido,
+  edad,
+  errorPassword,
+  fechaValida,
+  limpiarRut,
+  rutValido
+} from '../../services/validacionesUsuario.js'
 
 // REGIONES Y COMUNAS
 const regionesComunas = {
@@ -17,34 +33,12 @@ const datosIniciales = {
   apellidos: '',
   fechaNacimiento: '',
   correo: '',
-  tipoUsuario: 'Cliente',
+  telefono: '',
   region: '',
   comuna: '',
-  direccion: ''
-}
-
-function obtenerUsuarios() {
-  try {
-    const guardados = JSON.parse(localStorage.getItem('usuarios') || '[]')
-    return Array.isArray(guardados) ? guardados : []
-  } catch {
-    return []
-  }
-}
-
-function calcularEdad(fechaNacimiento) {
-  const [anio, mes, dia] = fechaNacimiento.split('-').map(Number)
-  const hoy = new Date()
-  let edad = hoy.getFullYear() - anio
-
-  if (
-    hoy.getMonth() + 1 < mes ||
-    (hoy.getMonth() + 1 === mes && hoy.getDate() < dia)
-  ) {
-    edad--
-  }
-
-  return edad
+  direccion: '',
+  password: '',
+  confirmarPassword: ''
 }
 
 function formatearFecha(fecha) {
@@ -54,37 +48,64 @@ function formatearFecha(fecha) {
   return `${anio}-${mes}-${dia}`
 }
 
+// CREAR Y EDITAR CLIENTES DESDE EL PANEL (POST/PUT /api/v1/admin/usuarios)
+// Las validaciones replican las del backend; el backend vuelve a validar.
 export default function AdminUsuarioForm() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
   const hoy = new Date()
-  const fechaLimite = new Date(
-    hoy.getFullYear() - 18,
-    hoy.getMonth(),
-    hoy.getDate()
-  )
-  const fechaMaxima = formatearFecha(fechaLimite)
+  const fechaMaxima = formatearFecha(new Date(hoy.getFullYear() - 18, hoy.getMonth(), hoy.getDate()))
 
-  const rutEditar = searchParams.get('rut')
-  const esEdicion = Boolean(rutEditar)
+  const idEditar = searchParams.get('id')
+  const esEdicion = Boolean(idEditar)
 
-  const [datos, setDatos] = useState(() => {
-    if (esEdicion) {
-      const usuarioEncontrado = obtenerUsuarios().find(
-        usuario => usuario.rut === rutEditar
-      )
-
-      if (usuarioEncontrado) {
-        return { ...datosIniciales, ...usuarioEncontrado }
-      }
-    }
-
-    return { ...datosIniciales }
-  })
-
+  const [datos, setDatos] = useState({ ...datosIniciales })
+  const [cargando, setCargando] = useState(esEdicion)
+  const [bloqueado, setBloqueado] = useState(false)
+  const [guardando, setGuardando] = useState(false)
   const [mensaje, setMensaje] = useState('')
   const [errores, setErrores] = useState({})
+
+  // CARGAR EL USUARIO A EDITAR DESDE EL BACKEND
+  useEffect(() => {
+    if (!esEdicion) return undefined
+    let activo = true
+    obtenerUsuarioApi(idEditar)
+      .then(usuario => {
+        if (!activo) return
+        if (usuario.rol !== 'CLIENTE') {
+          setBloqueado(true)
+          setMensaje('Solo se pueden editar cuentas de clientes.')
+          return
+        }
+        setDatos({
+          ...datosIniciales,
+          rut: limpiarRut(usuario.rut),
+          nombre: usuario.nombre ?? '',
+          apellidos: usuario.apellidos ?? '',
+          fechaNacimiento: usuario.fechaNacimiento ?? '',
+          correo: usuario.correo ?? '',
+          telefono: usuario.telefono ?? '',
+          region: usuario.region ?? '',
+          comuna: usuario.comuna ?? '',
+          direccion: usuario.direccion ?? ''
+        })
+      })
+      .catch(() => {
+        if (!activo) return
+        setBloqueado(true)
+        setMensaje('No se encontró el usuario.')
+      })
+      .finally(() => { if (activo) setCargando(false) })
+    return () => { activo = false }
+  }, [esEdicion, idEditar])
+
+  // Si el usuario guardado tiene una región o comuna fuera de la lista, se muestra igual.
+  const regiones = Object.keys(regionesComunas)
+  if (datos.region && !regiones.includes(datos.region)) regiones.push(datos.region)
+  const comunas = [...(regionesComunas[datos.region] || [])]
+  if (datos.comuna && !comunas.includes(datos.comuna)) comunas.push(datos.comuna)
 
   function manejarCambio(evento) {
     const { name, value } = evento.target
@@ -106,18 +127,10 @@ export default function AdminUsuarioForm() {
     setMensaje('')
   }
 
-  function manejarEnvio(evento) {
-    evento.preventDefault()
-
-    const rut = datos.rut.trim().toUpperCase()
-    const nombre = datos.nombre.trim()
-    const apellidos = datos.apellidos.trim()
-    const correo = datos.correo.trim().toLowerCase()
-    const direccion = datos.direccion.trim()
-
-    // Mostrar todos los campos obligatorios que están vacíos.
-    const erroresObligatorios = {}
-    const camposObligatorios = {
+  // VALIDAR CON LAS MISMAS REGLAS DEL BACKEND
+  function validar() {
+    const nuevos = {}
+    const obligatorios = {
       rut: 'Debes ingresar el RUT.',
       nombre: 'Debes ingresar el nombre.',
       apellidos: 'Debes ingresar los apellidos.',
@@ -127,154 +140,91 @@ export default function AdminUsuarioForm() {
       comuna: 'Debes seleccionar una comuna.',
       direccion: 'Debes ingresar la dirección.'
     }
-
-    Object.entries(camposObligatorios).forEach(([campo, texto]) => {
-      if (!String(datos[campo] ?? '').trim()) {
-        erroresObligatorios[campo] = texto
-      }
+    Object.entries(obligatorios).forEach(([campo, texto]) => {
+      if (!String(datos[campo] ?? '').trim()) nuevos[campo] = texto
     })
 
-    if (Object.keys(erroresObligatorios).length > 0) {
-      setErrores(erroresObligatorios)
-      setMensaje('Debes completar todos los campos.')
+    const rut = limpiarRut(datos.rut)
+    const correo = datos.correo.trim().toLowerCase()
+
+    if (!nuevos.rut && !rutValido(rut)) {
+      nuevos.rut = 'El RUT ingresado no es válido. Revisa el dígito verificador.'
+    }
+    if (!nuevos.nombre && datos.nombre.trim().length > LIMITES_USUARIO.nombre) {
+      nuevos.nombre = `El nombre no puede superar los ${LIMITES_USUARIO.nombre} caracteres.`
+    }
+    if (!nuevos.apellidos && datos.apellidos.trim().length > LIMITES_USUARIO.apellidos) {
+      nuevos.apellidos = `Los apellidos no pueden superar los ${LIMITES_USUARIO.apellidos} caracteres.`
+    }
+    if (!nuevos.fechaNacimiento) {
+      if (!fechaValida(datos.fechaNacimiento)) {
+        nuevos.fechaNacimiento = 'Ingresa una fecha de nacimiento válida.'
+      } else if (edad(datos.fechaNacimiento) < 18) {
+        nuevos.fechaNacimiento = 'El usuario debe tener 18 años o más.'
+      }
+    }
+    if (!nuevos.correo && (!correoValido(correo) || correo.length > LIMITES_USUARIO.correo)) {
+      nuevos.correo = 'Ingresa un correo válido.'
+    } else if (!nuevos.correo && !dominioPermitido(correo)) {
+      nuevos.correo = 'Solo se permiten correos @duoc.cl, @profesor.duoc.cl o @gmail.com.'
+    }
+    if (datos.telefono.trim().length > LIMITES_USUARIO.telefono) {
+      nuevos.telefono = `El teléfono no puede superar los ${LIMITES_USUARIO.telefono} caracteres.`
+    }
+    if (!nuevos.direccion && datos.direccion.trim().length > LIMITES_USUARIO.direccion) {
+      nuevos.direccion = `La dirección no puede superar los ${LIMITES_USUARIO.direccion} caracteres.`
+    }
+
+    // Contraseña: obligatoria al crear; al editar, vacía conserva la actual.
+    if (!esEdicion || datos.password) {
+      const errorClave = datos.password ? errorPassword(datos.password) : 'Debes ingresar una contraseña.'
+      if (errorClave) nuevos.password = errorClave
+      else if (datos.password !== datos.confirmarPassword) {
+        nuevos.confirmarPassword = 'Las contraseñas no coinciden.'
+      }
+    }
+
+    return nuevos
+  }
+
+  async function manejarEnvio(evento) {
+    evento.preventDefault()
+    if (bloqueado || guardando) return
+
+    const nuevos = validar()
+    if (Object.keys(nuevos).length > 0) {
+      setErrores(nuevos)
+      setMensaje('Revisa los campos marcados antes de continuar.')
       return
     }
 
-    // Mantener los mismos mensajes y validaciones que tenía el formulario.
-    function mostrarError(campo, texto) {
-      setErrores({ [campo]: texto })
-      setMensaje(texto)
-    }
-
-    if (rut.length < 7 || rut.length > 9) {
-      mostrarError('rut', 'El RUT debe tener entre 7 y 9 caracteres.')
-      return
-    }
-
-    if (!/^[0-9]+[0-9K]$/.test(rut)) {
-      mostrarError('rut', 'Ingresa el RUT sin puntos ni guion.')
-      return
-    }
-
-    if (nombre.length > 50 || apellidos.length > 100) {
-      const campo = nombre.length > 50 ? 'nombre' : 'apellidos'
-      mostrarError(campo, 'Revisa la longitud del nombre y apellidos.')
-      return
-    }
-
-    const [anio, mes, dia] = datos.fechaNacimiento.split('-').map(Number)
-    const fecha = new Date(anio, mes - 1, dia)
-    const hoyValidacion = new Date()
-    hoyValidacion.setHours(0, 0, 0, 0)
-
-    if (
-      !anio || !mes || !dia ||
-      fecha.getFullYear() !== anio ||
-      fecha.getMonth() !== mes - 1 ||
-      fecha.getDate() !== dia
-    ) {
-      mostrarError('fechaNacimiento', 'Ingresa una fecha de nacimiento válida.')
-      return
-    }
-
-    if (fecha > hoyValidacion) {
-      mostrarError('fechaNacimiento', 'La fecha de nacimiento no puede ser futura.')
-      return
-    }
-
-    if (calcularEdad(datos.fechaNacimiento) < 18) {
-      mostrarError('fechaNacimiento', 'El usuario debe tener 18 años o más.')
-      return
-    }
-
-    const formatoCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-    if (!formatoCorreo.test(correo) || correo.length > 100) {
-      mostrarError('correo', 'Ingresa un correo electrónico válido.')
-      return
-    }
-
-    const dominiosPermitidos = [
-      '@duoc.cl',
-      '@profesor.duoc.cl',
-      '@gmail.com'
-    ]
-
-    if (!dominiosPermitidos.some(dominio => correo.endsWith(dominio))) {
-      mostrarError('correo', 'El dominio del correo no está permitido.')
-      return
-    }
-
-    if (datos.tipoUsuario !== 'Administrador' && datos.tipoUsuario !== 'Cliente') {
-      mostrarError('tipoUsuario', 'Selecciona un tipo de usuario válido.')
-      return
-    }
-
-    if (!regionesComunas[datos.region]?.includes(datos.comuna)) {
-      mostrarError('comuna', 'Selecciona una región y comuna válidas.')
-      return
-    }
-
-    if (direccion.length > 300) {
-      mostrarError('direccion', 'La dirección no puede superar los 300 caracteres.')
-      return
-    }
-
-    const usuarios = obtenerUsuarios()
-
-    const rutRepetido = usuarios.some(
-      usuario => usuario.rut === rut && usuario.rut !== rutEditar
-    )
-
-    if (rutRepetido) {
-      mostrarError('rut', 'Este RUT ya está registrado.')
-      return
-    }
-
-    const correoRepetido = usuarios.some(
-      usuario => usuario.correo?.toLowerCase() === correo && usuario.rut !== rutEditar
-    )
-
-    if (correoRepetido) {
-      mostrarError('correo', 'Este correo ya está registrado.')
-      return
-    }
-
-    const usuarioActualizado = {
-      rut,
-      nombre,
-      apellidos,
+    const cuerpo = {
+      rut: limpiarRut(datos.rut),
+      nombre: datos.nombre.trim(),
+      apellidos: datos.apellidos.trim(),
+      correo: datos.correo.trim().toLowerCase(),
       fechaNacimiento: datos.fechaNacimiento,
-      correo,
-      tipoUsuario: datos.tipoUsuario,
+      telefono: datos.telefono.trim() || null,
       region: datos.region,
       comuna: datos.comuna,
-      direccion
+      direccion: datos.direccion.trim(),
+      ...(datos.password ? { password: datos.password } : {})
     }
 
-    if (esEdicion) {
-      const usuarioExistente = usuarios.find(usuario => usuario.rut === rutEditar)
-
-      if (!usuarioExistente) {
-        setMensaje('No se encontró el usuario.')
-        setErrores({})
-        return
-      }
-
-      const usuariosActualizados = usuarios.map(usuario =>
-        usuario.rut === rutEditar
-          ? { ...usuario, ...usuarioActualizado }
-          : usuario
-      )
-
-      localStorage.setItem('usuarios', JSON.stringify(usuariosActualizados))
-    } else {
-      usuarios.push(usuarioActualizado)
-      localStorage.setItem('usuarios', JSON.stringify(usuarios))
+    setGuardando(true)
+    try {
+      if (esEdicion) await actualizarUsuarioApi(idEditar, cuerpo)
+      else await crearUsuarioApi(cuerpo)
+      navigate('/admin/usuarios', {
+        state: { mensaje: esEdicion ? 'Usuario actualizado correctamente.' : 'Usuario creado correctamente.' }
+      })
+    } catch (error) {
+      const { mensaje: texto, errores: delServidor } = leerErrorUsuario(error)
+      setErrores(delServidor)
+      setMensaje(texto)
+    } finally {
+      setGuardando(false)
     }
-
-    setErrores({})
-    navigate('/admin/usuarios')
   }
 
   // Clases Bootstrap para identificar los campos incorrectos.
@@ -303,8 +253,8 @@ export default function AdminUsuarioForm() {
               </h1>
               <p className="text-secondary mb-0">
                 {esEdicion
-                  ? 'Modifica los datos del usuario seleccionado.'
-                  : 'Registra un nuevo usuario en Perfulandia.'}
+                  ? 'Modifica los datos del cliente seleccionado.'
+                  : 'Registra un nuevo cliente en Perfulandia.'}
               </p>
             </div>
 
@@ -328,7 +278,11 @@ export default function AdminUsuarioForm() {
               </div>
             )}
 
+            {cargando ? (
+              <p role="status" className="text-secondary">Cargando usuario…</p>
+            ) : (
             <form onSubmit={manejarEnvio} noValidate>
+              <fieldset disabled={bloqueado || guardando}>
               <div className="row g-3">
                 <div className="col-md-6">
                   <label htmlFor="rut" className="form-label">RUT</label>
@@ -337,30 +291,32 @@ export default function AdminUsuarioForm() {
                     id="rut"
                     name="rut"
                     className={claseCampo('rut')}
-                    placeholder="1000005K"
+                    placeholder="12345678K"
                     value={datos.rut}
                     onChange={manejarCambio}
-                    maxLength={9}
+                    maxLength={12}
+                    autoComplete="off"
                     aria-invalid={Boolean(errores.rut)}
+                    aria-describedby="ayudaRut"
                     required
                   />
                   {mensajeCampo('rut')}
+                  <div id="ayudaRut" className="form-text">Con o sin puntos y guion; se valida el dígito verificador.</div>
                 </div>
 
                 <div className="col-md-6">
                   <label htmlFor="tipoUsuario" className="form-label">Tipo de usuario</label>
-                  <select
+                  <input
+                    type="text"
                     id="tipoUsuario"
-                    name="tipoUsuario"
-                    className={claseCampo('tipoUsuario', 'select')}
-                    value={datos.tipoUsuario}
-                    onChange={manejarCambio}
-                    aria-invalid={Boolean(errores.tipoUsuario)}
-                  >
-                    <option value="Cliente">Cliente</option>
-                    <option value="Administrador">Administrador</option>
-                  </select>
-                  {mensajeCampo('tipoUsuario')}
+                    className="form-control"
+                    value="Cliente"
+                    readOnly
+                    aria-describedby="ayudaTipo"
+                  />
+                  <div id="ayudaTipo" className="form-text">
+                    El mantenedor crea y edita cuentas de clientes. Las cuentas de vendedor y administrador son internas.
+                  </div>
                 </div>
 
                 <div className="col-md-6">
@@ -372,7 +328,8 @@ export default function AdminUsuarioForm() {
                     className={claseCampo('nombre')}
                     value={datos.nombre}
                     onChange={manejarCambio}
-                    maxLength={50}
+                    maxLength={LIMITES_USUARIO.nombre}
+                    autoComplete="given-name"
                     aria-invalid={Boolean(errores.nombre)}
                     required
                   />
@@ -388,7 +345,8 @@ export default function AdminUsuarioForm() {
                     className={claseCampo('apellidos')}
                     value={datos.apellidos}
                     onChange={manejarCambio}
-                    maxLength={100}
+                    maxLength={LIMITES_USUARIO.apellidos}
+                    autoComplete="family-name"
                     aria-invalid={Boolean(errores.apellidos)}
                     required
                   />
@@ -423,11 +381,29 @@ export default function AdminUsuarioForm() {
                     className={claseCampo('correo')}
                     value={datos.correo}
                     onChange={manejarCambio}
-                    maxLength={100}
+                    maxLength={LIMITES_USUARIO.correo}
+                    autoComplete="email"
                     aria-invalid={Boolean(errores.correo)}
                     required
                   />
                   {mensajeCampo('correo')}
+                  <div className="form-text">Correos permitidos: @duoc.cl, @profesor.duoc.cl o @gmail.com.</div>
+                </div>
+
+                <div className="col-md-6">
+                  <label htmlFor="telefono" className="form-label">Teléfono (opcional)</label>
+                  <input
+                    type="tel"
+                    id="telefono"
+                    name="telefono"
+                    className={claseCampo('telefono')}
+                    value={datos.telefono}
+                    onChange={manejarCambio}
+                    maxLength={LIMITES_USUARIO.telefono}
+                    autoComplete="tel"
+                    aria-invalid={Boolean(errores.telefono)}
+                  />
+                  {mensajeCampo('telefono')}
                 </div>
 
                 <div className="col-md-6">
@@ -441,7 +417,7 @@ export default function AdminUsuarioForm() {
                     aria-invalid={Boolean(errores.region)}
                   >
                     <option value="">Selecciona una región</option>
-                    {Object.keys(regionesComunas).map(region => (
+                    {regiones.map(region => (
                       <option key={region} value={region}>{region}</option>
                     ))}
                   </select>
@@ -460,14 +436,14 @@ export default function AdminUsuarioForm() {
                     aria-invalid={Boolean(errores.comuna)}
                   >
                     <option value="">Selecciona una comuna</option>
-                    {(regionesComunas[datos.region] || []).map(comuna => (
+                    {comunas.map(comuna => (
                       <option key={comuna} value={comuna}>{comuna}</option>
                     ))}
                   </select>
                   {mensajeCampo('comuna')}
                 </div>
 
-                <div className="col-12">
+                <div className="col-md-6">
                   <label htmlFor="direccion" className="form-label">Dirección</label>
                   <input
                     type="text"
@@ -476,18 +452,59 @@ export default function AdminUsuarioForm() {
                     className={claseCampo('direccion')}
                     value={datos.direccion}
                     onChange={manejarCambio}
-                    maxLength={300}
+                    maxLength={LIMITES_USUARIO.direccion}
+                    autoComplete="street-address"
                     aria-invalid={Boolean(errores.direccion)}
                     required
                   />
                   {mensajeCampo('direccion')}
                 </div>
+
+                <div className="col-md-6">
+                  <label htmlFor="password" className="form-label">
+                    {esEdicion ? 'Nueva contraseña (opcional)' : 'Contraseña'}
+                  </label>
+                  <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    className={claseCampo('password')}
+                    value={datos.password}
+                    onChange={manejarCambio}
+                    maxLength={LIMITES_USUARIO.passwordMax}
+                    autoComplete="new-password"
+                    aria-invalid={Boolean(errores.password)}
+                    aria-describedby="ayudaPassword"
+                    required={!esEdicion}
+                  />
+                  {mensajeCampo('password')}
+                  <div id="ayudaPassword" className="form-text">
+                    Entre 8 y 72 caracteres.{esEdicion ? ' Déjala vacía para conservar la actual.' : ''}
+                  </div>
+                </div>
+
+                <div className="col-md-6">
+                  <label htmlFor="confirmarPassword" className="form-label">Confirmar contraseña</label>
+                  <input
+                    type="password"
+                    id="confirmarPassword"
+                    name="confirmarPassword"
+                    className={claseCampo('confirmarPassword')}
+                    value={datos.confirmarPassword}
+                    onChange={manejarCambio}
+                    maxLength={LIMITES_USUARIO.passwordMax}
+                    autoComplete="new-password"
+                    aria-invalid={Boolean(errores.confirmarPassword)}
+                  />
+                  {mensajeCampo('confirmarPassword')}
+                </div>
               </div>
+              </fieldset>
 
               <div className="d-flex gap-2 mt-4">
-                <button type="submit" className="btn btn-perfulandia">
+                <button type="submit" className="btn btn-perfulandia" disabled={bloqueado || guardando}>
                   <i className="bi bi-check-circle me-2"></i>
-                  {esEdicion ? 'Guardar cambios' : 'Crear usuario'}
+                  {guardando ? 'Guardando…' : esEdicion ? 'Guardar cambios' : 'Crear usuario'}
                 </button>
 
                 <button
@@ -499,6 +516,7 @@ export default function AdminUsuarioForm() {
                 </button>
               </div>
             </form>
+            )}
           </section>
 
           <footer className="admin-footer text-center mt-4">
