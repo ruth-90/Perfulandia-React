@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import AdminUsuarios from './AdminUsuarios.jsx'
+import { jwtPrueba } from '../../test/jwtPrueba.js'
 import { eliminarUsuarioApi, listarUsuariosApi } from '../../services/usuariosApi.js'
 
 // SIMULAR LA API DEL MANTENEDOR (/api/v1/admin/usuarios)
@@ -22,6 +23,7 @@ const mostrar = () => render(<MemoryRouter><AdminUsuarios /></MemoryRouter>)
 describe('AdminUsuarios (API del backend)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    sessionStorage.setItem('perfulandiaSesion', JSON.stringify({ rol: 'ADMINISTRADOR', correo: 'adminprueba@perfulandia.cl', token: jwtPrueba() }))
     listarUsuariosApi.mockResolvedValue(usuarios.map(u => ({ ...u })))
     eliminarUsuarioApi.mockResolvedValue()
   })
@@ -37,13 +39,14 @@ describe('AdminUsuarios (API del backend)', () => {
     expect(listarUsuariosApi).toHaveBeenCalledTimes(1)
   })
 
-  test('solo permite editar y eliminar cuentas de clientes', async () => {
+  test('gestiona todas las cuentas, excepto la propia', async () => {
     mostrar()
     await screen.findByText('Maria')
-    expect(screen.getAllByRole('link', { name: /editar/i })).toHaveLength(2)
-    expect(screen.getAllByRole('button', { name: /eliminar a/i })).toHaveLength(2)
-    expect(screen.getAllByText('Cuenta protegida')).toHaveLength(2)
-    expect(screen.getAllByRole('link', { name: /editar/i })[0]).toHaveAttribute('href', '/admin/usuario-form?id=3')
+    expect(screen.getAllByRole('link', { name: /editar/i })).toHaveLength(3)
+    expect(screen.getAllByRole('button', { name: /eliminar a/i })).toHaveLength(3)
+    expect(screen.getByText('Tu cuenta')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Eliminar a Administrador de Prueba' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /editar/i })[0]).toHaveAttribute('href', '/admin/usuario-form?id=2')
   })
 
   test('busca por RUT con o sin puntos y guion', async () => {
@@ -83,7 +86,7 @@ describe('AdminUsuarios (API del backend)', () => {
     mostrar()
     await screen.findByText('Maria')
     await user.click(screen.getByRole('button', { name: 'Eliminar a Maria' }))
-    expect(await screen.findByText('Solo se pueden eliminar cuentas de clientes.')).toBeInTheDocument()
+    expect(await screen.findByText('No puedes eliminar tu propia cuenta.')).toBeInTheDocument()
     expect(screen.getByText('Maria')).toBeInTheDocument()
   })
 

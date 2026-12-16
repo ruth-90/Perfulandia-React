@@ -40,7 +40,7 @@ export function leerErrorUsuario(error) {
   if (estado === 400 && /correos? @/i.test(datos.mensaje ?? '')) errores.correo = datos.mensaje
 
   const mensajes = {
-    403: 'Solo se pueden modificar cuentas de clientes.',
+    403: 'No puedes modificar tu propia cuenta desde el mantenedor.',
     404: 'El usuario ya no existe.'
   }
   const mensaje = mensajes[estado] ||

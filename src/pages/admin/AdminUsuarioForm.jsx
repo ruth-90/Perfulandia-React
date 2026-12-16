@@ -7,6 +7,7 @@ import {
   leerErrorUsuario,
   obtenerUsuarioApi
 } from '../../services/usuariosApi.js'
+import { leerSesion } from '../../services/sesion.js'
 import {
   LIMITES_USUARIO,
   correoValido,
@@ -27,7 +28,14 @@ const regionesComunas = {
   'Los Lagos': ['Puerto Montt', 'Puerto Varas', 'Osorno', 'Castro', 'Ancud']
 }
 
+const tiposUsuario = [
+  { valor: 'CLIENTE', texto: 'Cliente' },
+  { valor: 'VENDEDOR', texto: 'Vendedor' },
+  { valor: 'ADMINISTRADOR', texto: 'Administrador' }
+]
+
 const datosIniciales = {
+  rol: 'CLIENTE',
   rut: '',
   nombre: '',
   apellidos: '',
@@ -48,7 +56,7 @@ function formatearFecha(fecha) {
   return `${anio}-${mes}-${dia}`
 }
 
-// CREAR Y EDITAR CLIENTES DESDE EL PANEL (POST/PUT /api/v1/admin/usuarios)
+// CREAR Y EDITAR USUARIOS DESDE EL PANEL (POST/PUT /api/v1/admin/usuarios)
 // Las validaciones replican las del backend; el backend vuelve a validar.
 export default function AdminUsuarioForm() {
   const navigate = useNavigate()
@@ -66,6 +74,7 @@ export default function AdminUsuarioForm() {
   const [guardando, setGuardando] = useState(false)
   const [mensaje, setMensaje] = useState('')
   const [errores, setErrores] = useState({})
+  const [correoOriginal, setCorreoOriginal] = useState('')
 
   // CARGAR EL USUARIO A EDITAR DESDE EL BACKEND
   useEffect(() => {
@@ -74,14 +83,16 @@ export default function AdminUsuarioForm() {
     obtenerUsuarioApi(idEditar)
       .then(usuario => {
         if (!activo) return
-        if (usuario.rol !== 'CLIENTE') {
+        if (usuario.correo?.toLowerCase() === leerSesion()?.correo?.toLowerCase()) {
           setBloqueado(true)
-          setMensaje('Solo se pueden editar cuentas de clientes.')
+          setMensaje('No puedes modificar tu propia cuenta desde el mantenedor.')
           return
         }
+        setCorreoOriginal(usuario.correo?.toLowerCase() ?? '')
         setDatos({
           ...datosIniciales,
           rut: limpiarRut(usuario.rut),
+          rol: usuario.rol,
           nombre: usuario.nombre ?? '',
           apellidos: usuario.apellidos ?? '',
           fechaNacimiento: usuario.fechaNacimiento ?? '',
@@ -165,7 +176,7 @@ export default function AdminUsuarioForm() {
     }
     if (!nuevos.correo && (!correoValido(correo) || correo.length > LIMITES_USUARIO.correo)) {
       nuevos.correo = 'Ingresa un correo válido.'
-    } else if (!nuevos.correo && !dominioPermitido(correo)) {
+    } else if (!nuevos.correo && correo !== correoOriginal && !dominioPermitido(correo)) {
       nuevos.correo = 'Solo se permiten correos @duoc.cl, @profesor.duoc.cl o @gmail.com.'
     }
     if (datos.telefono.trim().length > LIMITES_USUARIO.telefono) {
@@ -200,6 +211,7 @@ export default function AdminUsuarioForm() {
 
     const cuerpo = {
       rut: limpiarRut(datos.rut),
+      rol: datos.rol,
       nombre: datos.nombre.trim(),
       apellidos: datos.apellidos.trim(),
       correo: datos.correo.trim().toLowerCase(),
@@ -253,8 +265,8 @@ export default function AdminUsuarioForm() {
               </h1>
               <p className="text-secondary mb-0">
                 {esEdicion
-                  ? 'Modifica los datos del cliente seleccionado.'
-                  : 'Registra un nuevo cliente en Perfulandia.'}
+                  ? 'Modifica los datos del usuario seleccionado.'
+                  : 'Registra un nuevo usuario en Perfulandia.'}
               </p>
             </div>
 
@@ -306,17 +318,20 @@ export default function AdminUsuarioForm() {
 
                 <div className="col-md-6">
                   <label htmlFor="tipoUsuario" className="form-label">Tipo de usuario</label>
-                  <input
-                    type="text"
+                  <select
                     id="tipoUsuario"
-                    className="form-control"
-                    value="Cliente"
-                    readOnly
+                    name="rol"
+                    className={claseCampo('rol', 'select')}
+                    value={datos.rol}
+                    onChange={manejarCambio}
                     aria-describedby="ayudaTipo"
-                  />
-                  <div id="ayudaTipo" className="form-text">
-                    El mantenedor crea y edita cuentas de clientes. Las cuentas de vendedor y administrador son internas.
-                  </div>
+                  >
+                    {tiposUsuario.map(({ valor, texto }) => (
+                      <option key={valor} value={valor}>{texto}</option>
+                    ))}
+                  </select>
+                  {mensajeCampo('rol')}
+                  <div id="ayudaTipo" className="form-text">Define a qué secciones puede entrar la cuenta.</div>
                 </div>
 
                 <div className="col-md-6">

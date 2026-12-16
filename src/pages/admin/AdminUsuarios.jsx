@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import AdminSidebar from '../../components/AdminSidebar.jsx'
 import { eliminarUsuarioApi, listarUsuariosApi } from '../../services/usuariosApi.js'
+import { leerSesion } from '../../services/sesion.js'
 import { limpiarRut } from '../../services/validacionesUsuario.js'
 
 const etiquetaRol = {
@@ -12,10 +13,12 @@ const etiquetaRol = {
 }
 
 // ADMINISTRACIÓN DE USUARIOS CONECTADA A /api/v1/admin/usuarios
-// El backend solo permite editar y eliminar cuentas CLIENTE; las cuentas de
-// vendedor y administrador se muestran como protegidas.
+// Se gestionan cuentas de los tres roles. La cuenta con la que se inició sesión
+// está protegida, también en el backend, para no perder el acceso al panel.
 export default function AdminUsuarios() {
   const location = useLocation()
+
+  const correoSesion = leerSesion()?.correo?.toLowerCase()
 
   const [usuarios, setUsuarios] = useState([])
   const [cargando, setCargando] = useState(true)
@@ -40,7 +43,7 @@ export default function AdminUsuarios() {
     limpiarRut(usuario.rut).includes(textoBusqueda)
   )
 
-  // ELIMINAR UN CLIENTE EN EL BACKEND
+  // ELIMINAR UNA CUENTA EN EL BACKEND
   async function eliminarUsuario(usuario) {
     const confirmar = window.confirm(
       `¿Estás segura de eliminar al usuario ${usuario.nombre}?`
@@ -57,7 +60,7 @@ export default function AdminUsuarios() {
     } catch (fallo) {
       const estado = fallo.response?.status
       setError(estado === 403
-        ? 'Solo se pueden eliminar cuentas de clientes.'
+        ? 'No puedes eliminar tu propia cuenta.'
         : 'No se pudo eliminar el usuario.')
     } finally {
       setEliminando(null)
@@ -217,6 +220,7 @@ export default function AdminUsuarios() {
                   ) : (
                     usuariosFiltrados.map(usuario => {
                       const esCliente = usuario.rol === 'CLIENTE'
+                      const esPropia = usuario.correo.toLowerCase() === correoSesion
                       return (
                         <tr key={usuario.id}>
 
@@ -230,9 +234,9 @@ export default function AdminUsuarios() {
                             </span>
                           </td>
 
-                          {/* ACCIONES: SOLO CUENTAS CLIENTE */}
+                          {/* ACCIONES: TODAS LAS CUENTAS, EXCEPTO LA PROPIA */}
                           <td className="text-center">
-                            {esCliente ? (
+                            {!esPropia ? (
                               <div className="d-flex gap-2 justify-content-center">
 
                                 {/* EDITAR USUARIO */}
@@ -259,9 +263,9 @@ export default function AdminUsuarios() {
 
                               </div>
                             ) : (
-                              <small className="text-secondary" title="El backend solo permite modificar cuentas de clientes">
+                              <small className="text-secondary" title="No puedes modificar ni eliminar la cuenta con la que iniciaste sesión">
                                 <i className="bi bi-lock me-1" aria-hidden="true"></i>
-                                Cuenta protegida
+                                Tu cuenta
                               </small>
                             )}
                           </td>

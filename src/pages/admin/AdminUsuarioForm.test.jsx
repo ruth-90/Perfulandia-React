@@ -2,6 +2,7 @@ import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router'
 
+import { jwtPrueba } from '../../test/jwtPrueba.js'
 import AdminUsuarioForm from './AdminUsuarioForm.jsx'
 import {
   actualizarUsuarioApi,
@@ -104,6 +105,7 @@ function fechaHaceAnios(anios, diasExtra = 0) {
 describe('AdminUsuarioForm - Perfulandia (API del backend)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    sessionStorage.setItem('perfulandiaSesion', JSON.stringify({ rol: 'ADMINISTRADOR', correo: 'adminprueba@perfulandia.cl', token: jwtPrueba() }))
     crearUsuarioApi.mockResolvedValue({ ...clienteGuardado })
     actualizarUsuarioApi.mockResolvedValue({ ...clienteGuardado })
     obtenerUsuarioApi.mockResolvedValue({ ...clienteGuardado })
@@ -115,8 +117,8 @@ describe('AdminUsuarioForm - Perfulandia (API del backend)', () => {
     ;['RUT', 'Nombre', 'Apellidos', 'Fecha de nacimiento', 'Correo electrónico', 'Región', 'Comuna', 'Dirección', 'Confirmar contraseña']
       .forEach(campo => expect(screen.getByLabelText(campo)).toBeInTheDocument())
     expect(screen.getByLabelText(/^Contraseña$/)).toBeRequired()
-    expect(screen.getByLabelText('Tipo de usuario')).toHaveValue('Cliente')
-    expect(screen.getByLabelText('Tipo de usuario')).toHaveAttribute('readonly')
+    expect(screen.getByLabelText('Tipo de usuario')).toHaveValue('CLIENTE')
+    ;['Cliente', 'Vendedor', 'Administrador'].forEach(tipo => expect(screen.getByRole('option', { name: tipo })).toBeInTheDocument())
   })
 
   test('crea un cliente en el backend con los datos normalizados', async () => {
@@ -127,6 +129,7 @@ describe('AdminUsuarioForm - Perfulandia (API del backend)', () => {
     await screen.findByText(/Listado de usuarios: Usuario creado correctamente/)
     expect(crearUsuarioApi).toHaveBeenCalledWith({
       rut: '1000005K',
+      rol: 'CLIENTE',
       nombre: 'Maria',
       apellidos: 'Perez',
       correo: 'maria@gmail.com',
@@ -232,10 +235,29 @@ describe('AdminUsuarioForm - Perfulandia (API del backend)', () => {
     expect(cuerpo).not.toHaveProperty('password')
   })
 
-  test('bloquea la edición de cuentas que no son de clientes', async () => {
-    obtenerUsuarioApi.mockResolvedValue({ ...clienteGuardado, rol: 'VENDEDOR' })
+  test.each(['VENDEDOR', 'ADMINISTRADOR'])('crea una cuenta con el rol %s', async rol => {
+    mostrar()
+    completarFormulario()
+    cambiar('Tipo de usuario', rol)
+    enviar()
+    await screen.findByText(/Usuario creado correctamente/)
+    expect(crearUsuarioApi).toHaveBeenCalledWith(expect.objectContaining({ rol }))
+  })
+
+  test('edita al vendedor conservando su correo interno', async () => {
+    obtenerUsuarioApi.mockResolvedValue({ ...clienteGuardado, rol: 'VENDEDOR', correo: 'vendedorprueba@perfulandia.cl' })
     mostrar('/admin/usuario-form?id=2')
-    expect(await screen.findByText('Solo se pueden editar cuentas de clientes.')).toBeInTheDocument()
+    await screen.findByDisplayValue('Maria')
+    expect(screen.getByLabelText('Tipo de usuario')).toHaveValue('VENDEDOR')
+    enviar()
+    await screen.findByText(/Usuario actualizado correctamente/)
+    expect(actualizarUsuarioApi.mock.calls[0][1]).toMatchObject({ rol: 'VENDEDOR', correo: 'vendedorprueba@perfulandia.cl' })
+  })
+
+  test('bloquea la edición de la propia cuenta', async () => {
+    obtenerUsuarioApi.mockResolvedValue({ ...clienteGuardado, rol: 'ADMINISTRADOR', correo: 'adminprueba@perfulandia.cl' })
+    mostrar('/admin/usuario-form?id=1')
+    expect(await screen.findByText('No puedes modificar tu propia cuenta desde el mantenedor.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled()
   })
 
