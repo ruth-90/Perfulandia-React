@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import RutaProtegida from './RutaProtegida.jsx'
 import Navbar from './Navbar.jsx'
+import Footer from './Footer.jsx'
 import ProductoCatalogoCard from './ProductoCatalogoCard.jsx'
 
 const producto = { id: 1, nombre: 'ASAD de Lattafa', categoria: 'Hombre', precio: 39990, stock: 11, imagen: '/img/Perfume1.webp', descripcion: 'Intensa' }
@@ -39,6 +40,16 @@ describe('Restricciones de acceso según el rol (igual que SecurityConfig del ba
   test('el vendedor no ve el carrito en el menú', () => {
     render(<MemoryRouter><Navbar usuarioActivo={{ nombre: 'Vendedor de Prueba', rol: 'VENDEDOR' }} puedeComprar={false} /></MemoryRouter>)
     expect(screen.queryByLabelText('Carrito de compras')).not.toBeInTheDocument()
+  })
+
+  test('el vendedor solo ve Productos y Pedidos en el menú y en el pie de página', () => {
+    render(<MemoryRouter><Navbar usuarioActivo={{ nombre: 'Vendedor de Prueba', rol: 'VENDEDOR' }} puedeComprar={false} /><Footer rol="VENDEDOR" /></MemoryRouter>)
+    ;['Inicio', 'Nosotros', 'Blog', 'Contacto'].forEach(seccion =>
+      expect(screen.queryByRole('link', { name: seccion })).not.toBeInTheDocument()
+    )
+    expect(screen.getAllByRole('link', { name: 'Productos' })).toHaveLength(2)
+    expect(screen.getAllByRole('link', { name: 'Pedidos' }).length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByRole('link', { name: 'Logo Perfulandia' })).toHaveAttribute('href', '/pedidos')
   })
 
   test('el cliente sí ve el carrito en el menú', () => {

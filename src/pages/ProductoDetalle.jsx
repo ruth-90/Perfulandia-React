@@ -273,7 +273,7 @@ function ContenidoDetalle({ producto, onAgregarProducto, puedeComprar = true }) 
                             >
 
                                 <i className="bi bi-arrow-left"></i>
-                                {' '}Seguir comprando
+                                {' '}{puedeComprar ? 'Seguir comprando' : 'Volver a productos'}
 
                             </Link>
 
@@ -402,11 +402,15 @@ export default function ProductoDetalle({ onAgregarProducto, puedeComprar = true
 
                 <div className="container py-4">
 
-                    <Link to="/">
-                        Inicio
-                    </Link>
+                    {puedeComprar && (
+                        <>
+                            <Link to="/">
+                                Inicio
+                            </Link>
 
-                    <span> / </span>
+                            <span> / </span>
+                        </>
+                    )}
 
                     <Link to="/productos">
                         Productos

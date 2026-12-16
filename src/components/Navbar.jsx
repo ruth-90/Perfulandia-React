@@ -1,5 +1,6 @@
 
 import { NavLink, useNavigate } from 'react-router'
+import { esVendedor, seccionesMenu } from '../services/permisos.js'
 import '../styles/navbar.css'
 
 export default function Navbar({
@@ -103,7 +104,7 @@ export default function Navbar({
           <div className="container-fluid px-5">
 
             {/* LOGO DE PERFULANDIA */}
-            <NavLink className="navbar-brand" to="/">
+            <NavLink className="navbar-brand" to={esVendedor(usuarioActivo?.rol) ? '/pedidos' : '/'}>
               <img
                 src="/img/Logo.png"
                 alt="Logo Perfulandia"
@@ -132,35 +133,13 @@ export default function Navbar({
 
               <ul className="navbar-nav mx-auto mb-2 mb-lg-0">
 
-                <li className="nav-item">
-                  <NavLink className="nav-link" to="/">
-                    Inicio
-                  </NavLink>
-                </li>
-
-                <li className="nav-item">
-                  <NavLink className="nav-link" to="/productos">
-                    Productos
-                  </NavLink>
-                </li>
-
-                <li className="nav-item">
-                  <NavLink className="nav-link" to="/nosotros">
-                    Nosotros
-                  </NavLink>
-                </li>
-
-                <li className="nav-item">
-                  <NavLink className="nav-link" to="/blogs">
-                    Blog
-                  </NavLink>
-                </li>
-
-                <li className="nav-item">
-                  <NavLink className="nav-link" to="/contacto">
-                    Contacto
-                  </NavLink>
-                </li>
+                {seccionesMenu(usuarioActivo?.rol).map(({ ruta, texto }) => (
+                  <li className="nav-item" key={ruta}>
+                    <NavLink className="nav-link" to={ruta}>
+                      {texto}
+                    </NavLink>
+                  </li>
+                ))}
 
               </ul>
 

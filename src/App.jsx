@@ -1,5 +1,5 @@
 
-import { Routes, Route, Link, useLocation } from 'react-router'
+import { Routes, Route, Link, Navigate, useLocation } from 'react-router'
 import { useState, useEffect } from 'react'
 
 import Navbar from './components/Navbar.jsx'
@@ -32,6 +32,7 @@ import { productosApi } from './services/api.js'
 import { eventoSesion, guardarSesion, leerSesion, tomarAvisoSesion } from './services/sesion.js'
 import { obtenerProductosApi } from './services/productosApi.js'
 import { useSesionSegura } from './services/useSesionSegura.js'
+import { esVendedor } from './services/permisos.js'
 
 import './App.css'
 
@@ -48,7 +49,11 @@ export default function App() {
   const [avisoSesion, setAvisoSesion] = useState(tomarAvisoSesion)
 
   // EL VENDEDOR SOLO CONSULTA: NO COMPRA NI USA EL CARRITO
-  const puedeComprar = usuarioActivo?.rol !== 'VENDEDOR'
+  const puedeComprar = !esVendedor(usuarioActivo?.rol)
+
+  // LAS SECCIONES DE LA TIENDA QUE NO SON DEL VENDEDOR MUESTRAN "ACCESO DENEGADO"
+  const soloTienda = pagina =>
+    esVendedor(usuarioActivo?.rol) ? <AccesoDenegado rol={usuarioActivo.rol} /> : pagina
 
   useEffect(() => {
     const actualizarSesion = () => {
@@ -446,7 +451,7 @@ export default function App() {
           {/* PÁGINA PRINCIPAL */}
           <Route
             path="/"
-            element={<Inicio />}
+            element={esVendedor(usuarioActivo?.rol) ? <Navigate to="/pedidos" replace /> : <Inicio />}
           />
 
 
@@ -477,12 +482,12 @@ export default function App() {
           {/* NOSOTROS Y CONTACTO */}
           <Route
             path="/nosotros"
-            element={<Nosotros />}
+            element={soloTienda(<Nosotros />)}
           />
 
           <Route
             path="/contacto"
-            element={<Contacto />}
+            element={soloTienda(<Contacto />)}
           />
 
 
@@ -500,14 +505,14 @@ export default function App() {
           {/* REGISTRO */}
           <Route
             path="/registro"
-            element={<Registro />}
+            element={soloTienda(<Registro />)}
           />
 
 
           {/* BLOG */}
           <Route
             path="/blogs"
-            element={<Blogs />}
+            element={soloTienda(<Blogs />)}
           />
 
 
@@ -592,7 +597,7 @@ export default function App() {
 
 
       {/* PIE DE PÁGINA DE LA TIENDA */}
-      {!esAdmin && <Footer />}
+      {!esAdmin && <Footer rol={usuarioActivo?.rol} />}
 
     </div>
   )
