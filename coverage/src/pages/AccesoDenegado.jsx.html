@@ -3,7 +3,7 @@
 <html lang="en">
 
 <head>
-    <title>Code coverage report for src/services/usuariosStorage.js</title>
+    <title>Code coverage report for src/pages/AccesoDenegado.jsx</title>
     <meta charset="utf-8" />
     <link rel="stylesheet" href="../../prettify.css" />
     <link rel="stylesheet" href="../../base.css" />
@@ -19,34 +19,34 @@
 <body>
 <div class='wrapper'>
     <div class='pad1'>
-        <h1><a href="../../index.html">All files</a> / <a href="index.html">src/services</a> usuariosStorage.js</h1>
+        <h1><a href="../../index.html">All files</a> / <a href="index.html">src/pages</a> AccesoDenegado.jsx</h1>
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>21/21</span>
+                <span class='fraction'>3/3</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">50% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>13/13</span>
+                <span class='fraction'>2/4</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>6/6</span>
+                <span class='fraction'>1/1</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>15/15</span>
+                <span class='fraction'>3/3</span>
             </div>
         
             
@@ -83,63 +83,45 @@
 <a name='L18'></a><a href='#L18'>18</a>
 <a name='L19'></a><a href='#L19'>19</a>
 <a name='L20'></a><a href='#L20'>20</a>
-<a name='L21'></a><a href='#L21'>21</a>
-<a name='L22'></a><a href='#L22'>22</a>
-<a name='L23'></a><a href='#L23'>23</a>
-<a name='L24'></a><a href='#L24'>24</a>
-<a name='L25'></a><a href='#L25'>25</a>
-<a name='L26'></a><a href='#L26'>26</a>
-<a name='L27'></a><a href='#L27'>27</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">16x</span>
-<span class="cline-any cline-yes">16x</span>
-<span class="cline-any cline-yes">10x</span>
-<span class="cline-any cline-yes">10x</span>
-<span class="cline-any cline-yes">9x</span>
+<a name='L21'></a><a href='#L21'>21</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">9x</span>
-<span class="cline-any cline-yes">9x</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">8x</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">7x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">export function obtenerUsuarios() {
-  const guardados = localStorage.getItem('usuarios')
-  if (!guardados) return []
-  const usuarios = JSON.parse(guardados)
-  if (!Array.isArray(usuarios)) throw new Error('El formato de los usuarios guardados no es válido.')
-  return usuarios
-}
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { Link } from 'react-router'
 &nbsp;
-export function guardarUsuario(datos, rutOriginal = null) {
-  const usuarios = obtenerUsuarios()
-  if (usuarios.some(usuario =&gt; usuario.rut !== rutOriginal &amp;&amp; usuario.rut?.toUpperCase() === datos.rut.toUpperCase())) {
-    throw new Error('Este RUN ya está registrado.')
-  }
-  if (rutOriginal !== null) {
-    const indice = usuarios.findIndex(usuario =&gt; usuario.rut === rutOriginal)
-    if (indice === -1) throw new Error('El usuario que intentas editar ya no existe.')
-    usuarios[indice] = { ...usuarios[indice], ...datos }
-  } else {
-    usuarios.push(datos)
-  }
-  localStorage.setItem('usuarios', JSON.stringify(usuarios))
-}
+const inicioPorRol = { ADMINISTRADOR: '/admin', VENDEDOR: '/pedidos', CLIENTE: '/productos' }
+const nombreRol = { ADMINISTRADOR: 'administrador', VENDEDOR: 'vendedor', CLIENTE: 'cliente' }
 &nbsp;
-export function eliminarUsuario(rut) {
-  localStorage.setItem('usuarios', JSON.stringify(obtenerUsuarios().filter(usuario =&gt; usuario.rut !== rut)))
+// PANTALLA PARA UN USUARIO CON SESIÓN QUE NO TIENE PERMISO
+export default function AccesoDenegado({ rol }) {
+  return (
+    &lt;section className="container py-5 text-center" aria-labelledby="tituloAccesoDenegado"&gt;
+      &lt;i className="bi bi-shield-lock display-4 text-secondary" aria-hidden="true"&gt;&lt;/i&gt;
+      &lt;h1 id="tituloAccesoDenegado" className="h3 fw-bold mt-3"&gt;Acceso denegado&lt;/h1&gt;
+      &lt;p className="text-secondary mb-4"&gt;
+        Tu cuenta de {nombreRol[rol] || <span class="branch-1 cbranch-no" title="branch not covered" >'usuario'} </span>no tiene permiso para usar esta sección.
+      &lt;/p&gt;
+      &lt;Link to={inicioPorRol[rol] || <span class="branch-1 cbranch-no" title="branch not covered" >'/'} c</span>lassName="btn btn-perfulandia"&gt;
+        Ir a mi inicio
+      &lt;/Link&gt;
+    &lt;/section&gt;
+  )
 }
 &nbsp;</pre></td></tr></table></pre>
 
@@ -148,7 +130,7 @@ export function eliminarUsuario(rut) {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-10-22T19:30:55.426Z
+                at 2026-12-16T06:59:29.256Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

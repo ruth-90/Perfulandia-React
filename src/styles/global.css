@@ -47,3 +47,16 @@ h3 {
 a {
     text-decoration: none;
 }
+
+/* Avisos con los colores de la marca */
+.aviso-perfulandia {
+    background-color: var(--rosa-claro);
+    border-color: var(--rosa-principal);
+    color: var(--texto);
+}
+
+.aviso-perfulandia a {
+    color: var(--rosa-oscuro);
+    font-weight: 600;
+    text-decoration: underline;
+}

@@ -1,10 +1,12 @@
 
 import { NavLink, useNavigate } from 'react-router'
+import { esVendedor, seccionesMenu } from '../services/permisos.js'
 import '../styles/navbar.css'
 
 export default function Navbar({
   cantidadCarrito = 0,
   usuarioActivo,
+  puedeComprar = true,
   onCerrarSesion
 }) {
 
@@ -14,13 +16,12 @@ export default function Navbar({
   // COMPROBAR SI EL ADMINISTRADOR TIENE SESIÓN
   // ==========================================
   const adminActivo =
-    sessionStorage.getItem('adminActivo') === 'true'
+    usuarioActivo?.rol === 'ADMINISTRADOR'
 
   // ==========================================
   // CERRAR SESIÓN DEL CLIENTE
   // ==========================================
   function cerrarSesionCliente() {
-    localStorage.removeItem('clienteActivo')
     onCerrarSesion?.()
     navigate('/')
   }
@@ -29,7 +30,7 @@ export default function Navbar({
   // CERRAR SESIÓN DEL ADMINISTRADOR
   // ==========================================
   function cerrarSesionAdmin() {
-    sessionStorage.removeItem('adminActivo')
+    onCerrarSesion?.()
     navigate('/login', { replace: true })
   }
 
@@ -103,7 +104,7 @@ export default function Navbar({
           <div className="container-fluid px-5">
 
             {/* LOGO DE PERFULANDIA */}
-            <NavLink className="navbar-brand" to="/">
+            <NavLink className="navbar-brand" to={esVendedor(usuarioActivo?.rol) ? '/pedidos' : '/'}>
               <img
                 src="/img/Logo.png"
                 alt="Logo Perfulandia"
@@ -132,35 +133,13 @@ export default function Navbar({
 
               <ul className="navbar-nav mx-auto mb-2 mb-lg-0">
 
-                <li className="nav-item">
-                  <NavLink className="nav-link" to="/">
-                    Inicio
-                  </NavLink>
-                </li>
-
-                <li className="nav-item">
-                  <NavLink className="nav-link" to="/productos">
-                    Productos
-                  </NavLink>
-                </li>
-
-                <li className="nav-item">
-                  <NavLink className="nav-link" to="/nosotros">
-                    Nosotros
-                  </NavLink>
-                </li>
-
-                <li className="nav-item">
-                  <NavLink className="nav-link" to="/blogs">
-                    Blog
-                  </NavLink>
-                </li>
-
-                <li className="nav-item">
-                  <NavLink className="nav-link" to="/contacto">
-                    Contacto
-                  </NavLink>
-                </li>
+                {seccionesMenu(usuarioActivo?.rol).map(({ ruta, texto }) => (
+                  <li className="nav-item" key={ruta}>
+                    <NavLink className="nav-link" to={ruta}>
+                      {texto}
+                    </NavLink>
+                  </li>
+                ))}
 
               </ul>
 
@@ -209,6 +188,7 @@ export default function Navbar({
                       <li>
                         <hr className="dropdown-divider" />
                       </li>
+                      <li><NavLink to="/pedidos" className="dropdown-item">{usuarioActivo?.rol === 'CLIENTE' ? 'Mis pedidos' : 'Pedidos'}</NavLink></li>
 
                       <li>
                         <button
@@ -251,6 +231,7 @@ export default function Navbar({
                       <li>
                         <hr className="dropdown-divider" />
                       </li>
+                      <li><NavLink to="/pedidos" className="dropdown-item">{usuarioActivo?.rol === 'CLIENTE' ? 'Mis pedidos' : 'Pedidos'}</NavLink></li>
 
                       <li>
                         <button
@@ -280,18 +261,20 @@ export default function Navbar({
 
                 )}
 
-                {/* CARRITO DE COMPRAS */}
-                <NavLink
-                  to="/carrito"
-                  className="carrito-link position-relative"
-                  aria-label="Carrito de compras"
-                >
-                  <i className="bi bi-bag"></i>
+                {/* CARRITO DE COMPRAS (NO SE MUESTRA AL VENDEDOR) */}
+                {puedeComprar && (
+                  <NavLink
+                    to="/carrito"
+                    className="carrito-link position-relative"
+                    aria-label="Carrito de compras"
+                  >
+                    <i className="bi bi-bag"></i>
 
-                  <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill contador-carrito">
-                    {cantidadCarrito}
-                  </span>
-                </NavLink>
+                    <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill contador-carrito">
+                      {cantidadCarrito}
+                    </span>
+                  </NavLink>
+                )}
 
               </div>
 

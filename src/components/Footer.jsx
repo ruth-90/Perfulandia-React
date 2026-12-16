@@ -1,7 +1,8 @@
 
 import { Link } from 'react-router'
+import { seccionesMenu } from '../services/permisos.js'
 
-export default function Footer() {
+export default function Footer({ rol }) {
   return (
     <footer className="footer">
       <div className="container">
@@ -24,21 +25,11 @@ export default function Footer() {
             <h3>Navegación</h3>
 
             <ul className="list-unstyled">
-              <li>
-                <Link to="/">Inicio</Link>
-              </li>
-
-              <li>
-                <Link to="/productos">Productos</Link>
-              </li>
-
-              <li>
-                <Link to="/nosotros">Nosotros</Link>
-              </li>
-
-              <li>
-                <Link to="/contacto">Contacto</Link>
-              </li>
+              {seccionesMenu(rol).map(({ ruta, texto }) => (
+                <li key={ruta}>
+                  <Link to={ruta}>{texto}</Link>
+                </li>
+              ))}
             </ul>
           </div>
 

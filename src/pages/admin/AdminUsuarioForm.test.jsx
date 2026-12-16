@@ -1,26 +1,25 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router'
 
-import {
-  describe,
-  test,
-  expect,
-  beforeEach,
-  afterEach
-} from 'vitest'
-
-import {
-  render,
-  screen,
-  fireEvent,
-  cleanup
-} from '@testing-library/react'
-
-import {
-  MemoryRouter,
-  Routes,
-  Route
-} from 'react-router'
-
+import { jwtPrueba } from '../../test/jwtPrueba.js'
 import AdminUsuarioForm from './AdminUsuarioForm.jsx'
+import {
+  actualizarUsuarioApi,
+  crearUsuarioApi,
+  obtenerUsuarioApi
+} from '../../services/usuariosApi.js'
+
+// SIMULAR LA API DEL MANTENEDOR (/api/v1/admin/usuarios)
+vi.mock('../../services/usuariosApi.js', async importOriginal => {
+  const original = await importOriginal()
+  return {
+    ...original,
+    obtenerUsuarioApi: vi.fn(),
+    crearUsuarioApi: vi.fn(),
+    actualizarUsuarioApi: vi.fn()
+  }
+})
 
 // ==========================================
 // DATOS DE PRUEBA
@@ -32,666 +31,255 @@ const usuarioBase = {
   apellidos: 'Perez',
   fechaNacimiento: '1998-01-15',
   correo: 'maria@gmail.com',
-  tipoUsuario: 'Cliente',
   region: 'Región Metropolitana',
   comuna: 'Santiago',
-  direccion: 'Principal 123'
+  direccion: 'Principal 123',
+  password: 'Clave2026',
+  confirmarPassword: 'Clave2026'
+}
+
+const clienteGuardado = {
+  id: 7,
+  rut: '1000005-K',
+  nombre: 'Maria',
+  apellidos: 'Perez',
+  correo: 'maria@gmail.com',
+  telefono: null,
+  direccion: 'Principal 123',
+  region: 'Región Metropolitana',
+  comuna: 'Santiago',
+  rol: 'CLIENTE',
+  activo: true,
+  fechaNacimiento: '1998-01-15'
 }
 
 // ==========================================
 // FUNCIONES AUXILIARES
 // ==========================================
 
+function ListadoSimulado() {
+  const location = useLocation()
+  return <p>Listado de usuarios: {location.state?.mensaje}</p>
+}
+
 function mostrar(ruta = '/admin/usuario-form') {
   return render(
     <MemoryRouter initialEntries={[ruta]}>
       <Routes>
-        <Route
-          path="/admin/usuario-form"
-          element={<AdminUsuarioForm />}
-        />
-        <Route
-          path="/admin/usuarios"
-          element={<p>Listado de usuarios</p>}
-        />
+        <Route path="/admin/usuario-form" element={<AdminUsuarioForm />} />
+        <Route path="/admin/usuarios" element={<ListadoSimulado />} />
       </Routes>
     </MemoryRouter>
   )
 }
 
 function cambiar(campo, valor) {
-  fireEvent.change(screen.getByLabelText(campo), {
-    target: { value: valor }
-  })
+  fireEvent.change(screen.getByLabelText(campo), { target: { value: valor } })
 }
 
 function completarFormulario(cambios = {}) {
   const datos = { ...usuarioBase, ...cambios }
-
   cambiar('RUT', datos.rut)
   cambiar('Nombre', datos.nombre)
   cambiar('Apellidos', datos.apellidos)
   cambiar('Fecha de nacimiento', datos.fechaNacimiento)
   cambiar('Correo electrónico', datos.correo)
-  cambiar('Tipo de usuario', datos.tipoUsuario)
   cambiar('Región', datos.region)
   cambiar('Comuna', datos.comuna)
   cambiar('Dirección', datos.direccion)
+  cambiar(/^Contraseña$|^Nueva contraseña/, datos.password)
+  cambiar('Confirmar contraseña', datos.confirmarPassword)
 }
 
-function enviarFormulario() {
-  const boton = screen.getByRole('button', {
-    name: /Crear usuario|Guardar cambios/i
-  })
-
-  fireEvent.submit(boton.closest('form'))
+function enviar() {
+  fireEvent.submit(screen.getByRole('button', { name: /crear usuario|guardar cambios/i }).closest('form'))
 }
 
-function obtenerGuardados() {
-  return JSON.parse(localStorage.getItem('usuarios') || '[]')
+function fechaHaceAnios(anios, diasExtra = 0) {
+  const fecha = new Date()
+  fecha.setFullYear(fecha.getFullYear() - anios)
+  fecha.setDate(fecha.getDate() + diasExtra)
+  return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`
 }
 
-function guardarUsuarios(usuarios) {
-  localStorage.setItem('usuarios', JSON.stringify(usuarios))
-}
-
-describe('AdminUsuarioForm - Perfulandia', () => {
-
+describe('AdminUsuarioForm - Perfulandia (API del backend)', () => {
   beforeEach(() => {
-    localStorage.clear()
+    vi.clearAllMocks()
+    sessionStorage.setItem('perfulandiaSesion', JSON.stringify({ rol: 'ADMINISTRADOR', correo: 'adminprueba@perfulandia.cl', token: jwtPrueba() }))
+    crearUsuarioApi.mockResolvedValue({ ...clienteGuardado })
+    actualizarUsuarioApi.mockResolvedValue({ ...clienteGuardado })
+    obtenerUsuarioApi.mockResolvedValue({ ...clienteGuardado })
   })
 
-  afterEach(() => {
-    cleanup()
-  })
-
-  // ==========================================
-  // TEST 1: FORMULARIO DE CREACIÓN
-  // ==========================================
-
-  test('muestra los campos principales para crear usuario', () => {
+  test('muestra los campos del formulario de creación', () => {
     mostrar()
-
-    expect(
-      screen.getByRole('heading', {
-        name: 'Crear usuario'
-      })
-    ).toBeInTheDocument()
-
-    for (const label of [
-      'RUT',
-      'Nombre',
-      'Apellidos',
-      'Fecha de nacimiento',
-      'Correo electrónico',
-      'Tipo de usuario',
-      'Región',
-      'Comuna',
-      'Dirección'
-    ]) {
-      expect(screen.getByLabelText(label)).toBeInTheDocument()
-    }
-
-    expect(
-      screen.getByRole('button', {
-        name: 'Crear usuario'
-      })
-    ).toBeInTheDocument()
-
-    expect(
-      screen.getByLabelText('Tipo de usuario')
-    ).toHaveValue('Cliente')
-
-    expect(screen.getByLabelText('Comuna')).toBeDisabled()
+    expect(screen.getByRole('heading', { name: 'Crear usuario' })).toBeInTheDocument()
+    ;['RUT', 'Nombre', 'Apellidos', 'Fecha de nacimiento', 'Correo electrónico', 'Región', 'Comuna', 'Dirección', 'Confirmar contraseña']
+      .forEach(campo => expect(screen.getByLabelText(campo)).toBeInTheDocument())
+    expect(screen.getByLabelText(/^Contraseña$/)).toBeRequired()
+    expect(screen.getByLabelText('Tipo de usuario')).toHaveValue('CLIENTE')
+    ;['Cliente', 'Vendedor', 'Administrador'].forEach(tipo => expect(screen.getByRole('option', { name: tipo })).toBeInTheDocument())
   })
 
-  // ==========================================
-  // TEST 2: MODO EDICIÓN
-  // ==========================================
-
-  test('permite abrir el formulario en modo edición', () => {
-    guardarUsuarios([usuarioBase])
-
-    mostrar('/admin/usuario-form?rut=1000005K')
-
-    expect(
-      screen.getByRole('heading', {
-        name: 'Editar usuario'
-      })
-    ).toBeInTheDocument()
-
-    expect(screen.getByLabelText('Nombre')).toHaveValue('Maria')
-    expect(screen.getByLabelText('RUT')).toHaveValue('1000005K')
-    expect(screen.getByLabelText('Comuna')).toHaveValue('Santiago')
-
-    expect(
-      screen.getByRole('button', {
-        name: 'Guardar cambios'
-      })
-    ).toBeInTheDocument()
-  })
-
-  // ==========================================
-  // TEST 3: CREAR USUARIO
-  // ==========================================
-
-  test('crea un usuario y lo guarda en localStorage', () => {
+  test('crea un cliente en el backend con los datos normalizados', async () => {
     mostrar()
+    completarFormulario({ rut: '1.000.005-k', nombre: '  Maria  ', correo: ' MARIA@GMAIL.COM ' })
+    enviar()
 
-    completarFormulario()
-    enviarFormulario()
-
-    const usuarios = obtenerGuardados()
-
-    expect(usuarios).toHaveLength(1)
-    expect(usuarios[0]).toEqual(usuarioBase)
-
-    expect(
-      screen.getByText('Listado de usuarios')
-    ).toBeInTheDocument()
-  })
-
-  // ==========================================
-  // TEST 4: CREAR ADMINISTRADOR
-  // ==========================================
-
-  test('permite crear un usuario administrador', () => {
-    mostrar()
-
-    completarFormulario({
-      tipoUsuario: 'Administrador'
+    await screen.findByText(/Listado de usuarios: Usuario creado correctamente/)
+    expect(crearUsuarioApi).toHaveBeenCalledWith({
+      rut: '1000005K',
+      rol: 'CLIENTE',
+      nombre: 'Maria',
+      apellidos: 'Perez',
+      correo: 'maria@gmail.com',
+      fechaNacimiento: '1998-01-15',
+      telefono: null,
+      region: 'Región Metropolitana',
+      comuna: 'Santiago',
+      direccion: 'Principal 123',
+      password: 'Clave2026'
     })
-
-    enviarFormulario()
-
-    expect(obtenerGuardados()[0].tipoUsuario)
-      .toBe('Administrador')
   })
 
-  // ==========================================
-  // TEST 5: NORMALIZAR DATOS
-  // ==========================================
-
-  test('normaliza RUT, correo y espacios de los campos', () => {
+  test('rechaza un formulario vacío sin llamar a la API', () => {
     mostrar()
-
-    completarFormulario({
-      rut: '1000005k',
-      nombre: '  Maria  ',
-      apellidos: '  Perez  ',
-      correo: 'MARIA@GMAIL.COM',
-      direccion: '  Principal 123  '
-    })
-
-    enviarFormulario()
-
-    const usuario = obtenerGuardados()[0]
-
-    expect(usuario).toEqual(
-      expect.objectContaining({
-        rut: '1000005K',
-        nombre: 'Maria',
-        apellidos: 'Perez',
-        correo: 'maria@gmail.com',
-        direccion: 'Principal 123'
-      })
-    )
+    enviar()
+    expect(screen.getByRole('alert')).toHaveTextContent('Revisa los campos marcados')
+    expect(screen.getByText('Debes ingresar el RUT.')).toBeInTheDocument()
+    expect(screen.getByText('Debes ingresar una contraseña.')).toBeInTheDocument()
+    expect(crearUsuarioApi).not.toHaveBeenCalled()
   })
-
-  // ==========================================
-  // TEST 6: CAMPOS OBLIGATORIOS
-  // ==========================================
-
-  test('rechaza un formulario vacío', () => {
-    mostrar()
-
-    enviarFormulario()
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Debes completar todos los campos.'
-    )
-
-    expect(obtenerGuardados()).toHaveLength(0)
-  })
-
-  // ==========================================
-  // TEST 7: VALIDACIONES
-  // ==========================================
 
   test.each([
-    [
-      'nombre vacío',
-      { nombre: '' },
-      'Debes completar todos los campos.'
-    ],
-    [
-      'apellidos vacíos',
-      { apellidos: '' },
-      'Debes completar todos los campos.'
-    ],
-    [
-      'dirección vacía',
-      { direccion: '' },
-      'Debes completar todos los campos.'
-    ],
-    [
-      'RUT demasiado corto',
-      { rut: '12345' },
-      'El RUT debe tener entre 7 y 9 caracteres.'
-    ],
-    [
-      'formato incorrecto del RUT',
-      { rut: '12.34567' },
-      'Ingresa el RUT sin puntos ni guion.'
-    ],
-    [
-      'nombre demasiado largo',
-      { nombre: 'A'.repeat(51) },
-      'Revisa la longitud del nombre y apellidos.'
-    ],
-    [
-      'apellidos demasiado largos',
-      { apellidos: 'B'.repeat(101) },
-      'Revisa la longitud del nombre y apellidos.'
-    ],
-    [
-      'usuario menor de edad',
-      { fechaNacimiento: '2020-01-15' },
-      'El usuario debe tener 18 años o más.'
-    ],
-    [
-      'correo con formato incorrecto',
-      { correo: 'correo-invalido' },
-      'Ingresa un correo electrónico válido.'
-    ],
-    [
-      'dominio no autorizado',
-      { correo: 'usuario@yahoo.com' },
-      'El dominio del correo no está permitido.'
-    ],
-    [
-      'dirección demasiado larga',
-      { direccion: 'C'.repeat(301) },
-      'La dirección no puede superar los 300 caracteres.'
-    ]
-  ])(
-    'valida correctamente %s',
-    (_caso, cambios, mensajeEsperado) => {
-      mostrar()
+    ['RUT con dígito verificador incorrecto', { rut: '10000051' }, /dígito verificador/],
+    ['RUT con letras', { rut: 'ABC123' }, /dígito verificador/],
+    ['nombre de más de 50 caracteres', { nombre: 'a'.repeat(51) }, 'El nombre no puede superar los 50 caracteres.'],
+    ['apellidos de más de 100 caracteres', { apellidos: 'b'.repeat(101) }, 'Los apellidos no pueden superar los 100 caracteres.'],
+    ['menor de edad', { fechaNacimiento: fechaHaceAnios(18, 1) }, 'El usuario debe tener 18 años o más.'],
+    ['correo con formato incorrecto', { correo: 'maria.gmail.com' }, 'Ingresa un correo válido.'],
+    ['dominio de correo no permitido', { correo: 'maria@hotmail.com' }, 'Solo se permiten correos @duoc.cl, @profesor.duoc.cl o @gmail.com.'],
+    ['contraseña corta', { password: 'corta', confirmarPassword: 'corta' }, 'La contraseña debe tener entre 8 y 72 caracteres.'],
+    ['contraseña de más de 72 bytes', { password: 'ñ'.repeat(40), confirmarPassword: 'ñ'.repeat(40) }, 'La contraseña no puede superar los 72 bytes.'],
+    ['contraseñas distintas', { confirmarPassword: 'Otra2026x' }, 'Las contraseñas no coinciden.']
+  ])('valida %s igual que el backend', (_, cambios, mensaje) => {
+    const { container } = mostrar()
+    completarFormulario(cambios)
+    enviar()
+    const erroresDeCampo = [...container.querySelectorAll('.invalid-feedback')].map(e => e.textContent)
+    expect(erroresDeCampo.some(texto => (mensaje instanceof RegExp ? mensaje.test(texto) : texto === mensaje))).toBe(true)
+    expect(crearUsuarioApi).not.toHaveBeenCalled()
+  })
 
-      completarFormulario(cambios)
-      enviarFormulario()
-
-      expect(screen.getByRole('alert'))
-        .toHaveTextContent(mensajeEsperado)
-
-      expect(obtenerGuardados()).toHaveLength(0)
-    }
-  )
-
-  // ==========================================
-  // TEST 8: FECHA FUTURA
-  // ==========================================
-
-  test('rechaza una fecha de nacimiento futura', () => {
+  test('acepta correos del dominio @profesor.duoc.cl', async () => {
     mostrar()
-
-    const anioFuturo = new Date().getFullYear() + 1
-
-    completarFormulario({
-      fechaNacimiento: `${anioFuturo}-06-15`
-    })
-
-    enviarFormulario()
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'La fecha de nacimiento no puede ser futura.'
-    )
+    completarFormulario({ correo: 'docente@profesor.duoc.cl' })
+    enviar()
+    await screen.findByText(/Listado de usuarios/)
+    expect(crearUsuarioApi).toHaveBeenCalledWith(expect.objectContaining({ correo: 'docente@profesor.duoc.cl' }))
   })
 
-  // ==========================================
-  // TEST 9: FECHA INEXISTENTE
-  // ==========================================
-
-  test('rechaza una fecha de nacimiento inexistente', () => {
-    guardarUsuarios([
-      {
-        ...usuarioBase,
-        fechaNacimiento: '2001-02-30'
-      }
-    ])
-
-    mostrar('/admin/usuario-form?rut=1000005K')
-
-    enviarFormulario()
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Ingresa una fecha de nacimiento válida.'
-    )
-  })
-
-  // ==========================================
-  // TEST 10: MAYOR DE 18 AÑOS
-  // ==========================================
-
-  test('permite registrar a una persona de 18 años cumplidos', () => {
+  test('permite registrar a una persona de 18 años cumplidos', async () => {
     mostrar()
-
-    const hoy = new Date()
-    const limite = new Date(
-      hoy.getFullYear() - 18,
-      hoy.getMonth(),
-      hoy.getDate()
-    )
-
-    const fecha = [
-      limite.getFullYear(),
-      String(limite.getMonth() + 1).padStart(2, '0'),
-      String(limite.getDate()).padStart(2, '0')
-    ].join('-')
-
-    completarFormulario({
-      fechaNacimiento: fecha
-    })
-
-    enviarFormulario()
-
-    expect(obtenerGuardados()).toHaveLength(1)
-    expect(obtenerGuardados()[0].fechaNacimiento).toBe(fecha)
+    completarFormulario({ fechaNacimiento: fechaHaceAnios(18) })
+    enviar()
+    await screen.findByText(/Listado de usuarios/)
+    expect(crearUsuarioApi).toHaveBeenCalled()
   })
-
-  // ==========================================
-  // TEST 11: REGIONES Y COMUNAS
-  // ==========================================
 
   test('actualiza las comunas cuando cambia la región', () => {
     mostrar()
-
-    const region = screen.getByLabelText('Región')
-    const comuna = screen.getByLabelText('Comuna')
-
-    expect(comuna).toBeDisabled()
-
-    fireEvent.change(region, {
-      target: { value: 'Región Metropolitana' }
-    })
-
-    expect(comuna).not.toBeDisabled()
-
-    fireEvent.change(comuna, {
-      target: { value: 'Santiago' }
-    })
-
-    expect(comuna).toHaveValue('Santiago')
-
-    fireEvent.change(region, {
-      target: { value: 'Valparaíso' }
-    })
-
-    expect(comuna).toHaveValue('')
-
-    expect(
-      screen.getByRole('option', { name: 'Viña del Mar' })
-    ).toBeInTheDocument()
+    cambiar('Región', 'Valparaíso')
+    expect(screen.getByRole('option', { name: 'Viña del Mar' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Providencia' })).not.toBeInTheDocument()
   })
 
-  // ==========================================
-  // TEST 12: RUT DUPLICADO
-  // ==========================================
-
-  test('impide registrar un RUT duplicado', () => {
-    guardarUsuarios([usuarioBase])
-
+  test('muestra junto al campo el RUT duplicado que informa el backend (409)', async () => {
+    crearUsuarioApi.mockRejectedValue({ response: { status: 409, data: { mensaje: 'El RUT ya está registrado.' } } })
     mostrar()
-
-    completarFormulario({
-      correo: 'otro@gmail.com'
-    })
-
-    enviarFormulario()
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Este RUT ya está registrado.'
-    )
-
-    expect(obtenerGuardados()).toHaveLength(1)
+    completarFormulario()
+    enviar()
+    expect(await screen.findAllByText('El RUT ya está registrado.')).toHaveLength(2)
+    expect(screen.getByLabelText('RUT')).toHaveClass('is-invalid')
   })
 
-  // ==========================================
-  // TEST 13: CORREO DUPLICADO
-  // ==========================================
-
-  test('impide registrar un correo duplicado', () => {
-    guardarUsuarios([usuarioBase])
-
+  test('muestra los errores de validación por campo que devuelve el backend (400)', async () => {
+    crearUsuarioApi.mockRejectedValue({
+      response: { status: 400, data: { mensaje: 'Existen errores de validación.', errores: { nombre: 'El nombre es obligatorio.' } } }
+    })
     mostrar()
-
-    completarFormulario({
-      rut: '1000006K',
-      correo: 'MARIA@GMAIL.COM'
-    })
-
-    enviarFormulario()
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Este correo ya está registrado.'
-    )
-
-    expect(obtenerGuardados()).toHaveLength(1)
+    completarFormulario()
+    enviar()
+    expect(await screen.findByText('Existen errores de validación.')).toBeInTheDocument()
+    expect(screen.getByText('El nombre es obligatorio.')).toBeInTheDocument()
   })
 
-  // ==========================================
-  // TEST 14: EDITAR USUARIO
-  // ==========================================
-
-  test('actualiza los datos de un usuario existente', () => {
-    guardarUsuarios([usuarioBase])
-
-    mostrar('/admin/usuario-form?rut=1000005K')
-
-    cambiar('Nombre', 'Maria Fernanda')
-    cambiar('Apellidos', 'Gonzalez')
-    cambiar('Dirección', 'Nueva dirección 456')
-    cambiar('Tipo de usuario', 'Administrador')
-
-    enviarFormulario()
-
-    const usuarios = obtenerGuardados()
-
-    expect(usuarios).toHaveLength(1)
-
-    expect(usuarios[0]).toEqual(
-      expect.objectContaining({
-        rut: '1000005K',
-        nombre: 'Maria Fernanda',
-        apellidos: 'Gonzalez',
-        direccion: 'Nueva dirección 456',
-        tipoUsuario: 'Administrador'
-      })
-    )
-
-    expect(
-      screen.getByText('Listado de usuarios')
-    ).toBeInTheDocument()
+  test('abre un cliente existente en modo edición con sus datos del backend', async () => {
+    mostrar('/admin/usuario-form?id=7')
+    expect(await screen.findByRole('heading', { name: 'Editar usuario' })).toBeInTheDocument()
+    expect(await screen.findByDisplayValue('Maria')).toBeInTheDocument()
+    expect(obtenerUsuarioApi).toHaveBeenCalledWith('7')
+    expect(screen.getByLabelText('RUT')).toHaveValue('1000005K')
+    expect(screen.getByLabelText(/Nueva contraseña/)).not.toBeRequired()
   })
 
-  // ==========================================
-  // TEST 15: CONSERVAR OTROS USUARIOS
-  // ==========================================
-
-  test('conserva los otros usuarios al editar', () => {
-    const otroUsuario = {
-      ...usuarioBase,
-      rut: '1000006K',
-      nombre: 'Pedro',
-      correo: 'pedro@gmail.com'
-    }
-
-    guardarUsuarios([usuarioBase, otroUsuario])
-
-    mostrar('/admin/usuario-form?rut=1000005K')
-
-    cambiar('Nombre', 'Maria Actualizada')
-
-    enviarFormulario()
-
-    const usuarios = obtenerGuardados()
-
-    expect(usuarios).toHaveLength(2)
-
-    expect(usuarios[0].nombre).toBe('Maria Actualizada')
-    expect(usuarios[1]).toEqual(otroUsuario)
+  test('al editar sin contraseña conserva la actual (no envía password)', async () => {
+    mostrar('/admin/usuario-form?id=7')
+    await screen.findByDisplayValue('Maria')
+    cambiar('Nombre', 'Maria José')
+    enviar()
+    await screen.findByText(/Usuario actualizado correctamente/)
+    const [id, cuerpo] = actualizarUsuarioApi.mock.calls[0]
+    expect(id).toBe('7')
+    expect(cuerpo.nombre).toBe('Maria José')
+    expect(cuerpo).not.toHaveProperty('password')
   })
 
-  // ==========================================
-  // TEST 16: EDITAR USUARIO INEXISTENTE
-  // ==========================================
-
-  test('muestra error al editar un usuario inexistente', () => {
-    mostrar('/admin/usuario-form?rut=9999999K')
-
-    completarFormulario({
-      rut: '9999999K'
-    })
-
-    enviarFormulario()
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'No se encontró el usuario.'
-    )
-
-    expect(obtenerGuardados()).toHaveLength(0)
-  })
-
-  // ==========================================
-  // TEST 17: TIPO DE USUARIO INVÁLIDO
-  // ==========================================
-
-  test('rechaza un tipo de usuario inválido', () => {
-    guardarUsuarios([
-      {
-        ...usuarioBase,
-        tipoUsuario: 'Invitado'
-      }
-    ])
-
-    mostrar('/admin/usuario-form?rut=1000005K')
-
-    enviarFormulario()
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Selecciona un tipo de usuario válido.'
-    )
-  })
-
-  // ==========================================
-  // TEST 18: REGIÓN Y COMUNA INVÁLIDAS
-  // ==========================================
-
-  test('rechaza una región y comuna incompatibles', () => {
-    guardarUsuarios([
-      {
-        ...usuarioBase,
-        region: 'Valparaíso',
-        comuna: 'Santiago'
-      }
-    ])
-
-    mostrar('/admin/usuario-form?rut=1000005K')
-
-    enviarFormulario()
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Selecciona una región y comuna válidas.'
-    )
-  })
-
-  // ==========================================
-  // TEST 19: LIMPIAR ERROR
-  // ==========================================
-
-  test('limpia el mensaje de error al modificar un campo', () => {
+  test.each(['VENDEDOR', 'ADMINISTRADOR'])('crea una cuenta con el rol %s', async rol => {
     mostrar()
+    completarFormulario()
+    cambiar('Tipo de usuario', rol)
+    enviar()
+    await screen.findByText(/Usuario creado correctamente/)
+    expect(crearUsuarioApi).toHaveBeenCalledWith(expect.objectContaining({ rol }))
+  })
 
-    enviarFormulario()
+  test('edita al vendedor conservando su correo interno', async () => {
+    obtenerUsuarioApi.mockResolvedValue({ ...clienteGuardado, rol: 'VENDEDOR', correo: 'vendedorprueba@perfulandia.cl' })
+    mostrar('/admin/usuario-form?id=2')
+    await screen.findByDisplayValue('Maria')
+    expect(screen.getByLabelText('Tipo de usuario')).toHaveValue('VENDEDOR')
+    enviar()
+    await screen.findByText(/Usuario actualizado correctamente/)
+    expect(actualizarUsuarioApi.mock.calls[0][1]).toMatchObject({ rol: 'VENDEDOR', correo: 'vendedorprueba@perfulandia.cl' })
+  })
 
-    expect(screen.getByRole('alert')).toBeInTheDocument()
+  test('bloquea la edición de la propia cuenta', async () => {
+    obtenerUsuarioApi.mockResolvedValue({ ...clienteGuardado, rol: 'ADMINISTRADOR', correo: 'adminprueba@perfulandia.cl' })
+    mostrar('/admin/usuario-form?id=1')
+    expect(await screen.findByText('No puedes modificar tu propia cuenta desde el mantenedor.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled()
+  })
 
+  test('informa cuando el usuario a editar no existe', async () => {
+    obtenerUsuarioApi.mockRejectedValue({ response: { status: 404 } })
+    mostrar('/admin/usuario-form?id=99')
+    expect(await screen.findByText('No se encontró el usuario.')).toBeInTheDocument()
+  })
+
+  test('limpia el error de un campo al corregirlo', () => {
+    mostrar()
+    enviar()
+    expect(screen.getByLabelText('Nombre')).toHaveClass('is-invalid')
     cambiar('Nombre', 'Maria')
-
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Nombre')).not.toHaveClass('is-invalid')
   })
 
-  // ==========================================
-  // TEST 20: CANCELAR
-  // ==========================================
-
-  test('permite cancelar sin guardar información', () => {
+  test('permite cancelar sin guardar información', async () => {
     mostrar()
-
-    cambiar('Nombre', 'Usuario temporal')
-
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Cancelar'
-      })
-    )
-
-    expect(
-      screen.getByText('Listado de usuarios')
-    ).toBeInTheDocument()
-
-    expect(obtenerGuardados()).toHaveLength(0)
-  })
-
-  // ==========================================
-  // TEST 21: LOCALSTORAGE CON JSON INVÁLIDO
-  // ==========================================
-
-  test('maneja correctamente datos JSON inválidos', () => {
-    localStorage.setItem('usuarios', '{dato-invalido')
-
-    mostrar()
-
     completarFormulario()
-    enviarFormulario()
-
-    expect(obtenerGuardados()).toHaveLength(1)
-  })
-
-  // ==========================================
-  // TEST 22: LOCALSTORAGE SIN ARREGLO
-  // ==========================================
-
-  test('maneja localStorage cuando no contiene un arreglo', () => {
-    localStorage.setItem(
-      'usuarios',
-      JSON.stringify({ nombre: 'Dato incorrecto' })
-    )
-
-    mostrar()
-
-    completarFormulario()
-    enviarFormulario()
-
-    expect(obtenerGuardados()).toHaveLength(1)
-  })
-
-  // ==========================================
-  // TEST 23: CORREO DUOC PERMITIDO
-  // ==========================================
-
-  test.each([
-    'alumno@duoc.cl',
-    'docente@profesor.duoc.cl'
-  ])('acepta el dominio permitido %s', (correo) => {
-    mostrar()
-
-    completarFormulario({ correo })
-    enviarFormulario()
-
-    expect(obtenerGuardados()).toHaveLength(1)
-
-    expect(obtenerGuardados()[0].correo).toBe(correo)
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() => expect(screen.getByText(/Listado de usuarios/)).toBeInTheDocument())
+    expect(crearUsuarioApi).not.toHaveBeenCalled()
   })
 })

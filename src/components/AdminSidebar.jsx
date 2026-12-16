@@ -1,13 +1,13 @@
 import { NavLink, Link, useNavigate } from 'react-router'
+import { guardarSesion } from '../services/sesion.js'
 
-export default function AdminSidebar({ paginaActiva = 'inicio' }) {
+export default function AdminSidebar() {
   const navigate = useNavigate()
 
   // CERRAR SESIÓN DEL ADMINISTRADOR
   function cerrarSesion() {
 
-    // Eliminar la sesión de demostración
-    sessionStorage.removeItem('adminActivo')
+    guardarSesion(null)
 
     // Regresar al Login
     navigate('/login', { replace: true })
@@ -38,6 +38,17 @@ export default function AdminSidebar({ paginaActiva = 'inicio' }) {
         >
           <i className="bi bi-house-door"></i>
           <span>Inicio</span>
+        </NavLink>
+
+        {/* PEDIDOS */}
+        <NavLink
+          to="/pedidos"
+          className={({ isActive }) =>
+            `admin-menu-link ${isActive ? 'active' : ''}`
+          }
+        >
+          <i className="bi bi-receipt"></i>
+          <span>Pedidos</span>
         </NavLink>
 
         {/* SECCIÓN PRODUCTOS (DARLING) */}

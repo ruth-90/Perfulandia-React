@@ -30,9 +30,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">87.5% </span>
+                <span class="strong">84.61% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>7/8</span>
+                <span class='fraction'>11/13</span>
             </div>
         
             
@@ -146,24 +146,34 @@
 <a name='L81'></a><a href='#L81'>81</a>
 <a name='L82'></a><a href='#L82'>82</a>
 <a name='L83'></a><a href='#L83'>83</a>
-<a name='L84'></a><a href='#L84'>84</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -229,11 +239,18 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { Link } from 'react-router'
 &nbsp;
 export default function ProductoCatalogoCard({
   producto,
-  onAgregar
+  onAgregar,
+  puedeComprar = true
 }) {
   const sinStock = Number(producto.stock ?? 1) &lt;= 0
 &nbsp;
@@ -292,20 +309,27 @@ export default function ProductoCatalogoCard({
               Ver detalle
             &lt;/Link&gt;
 &nbsp;
-            &lt;button
-              type="button"
-              className="btn btn-perfulandia w-100"
-              onClick={() =&gt; onAgregar(producto)}
-              disabled={sinStock}
-            &gt;
-              {sinStock ? (
-                'Producto Agotado'
-              ) : (
-                &lt;&gt;
-                  &lt;i className="bi bi-bag-plus"&gt;&lt;/i&gt; Añadir al carrito
-                &lt;/&gt;
-              )}
-            &lt;/button&gt;
+            {puedeComprar ? (
+              &lt;button
+                type="button"
+                className="btn btn-perfulandia w-100"
+                onClick={() =&gt; onAgregar(producto)}
+                disabled={sinStock}
+              &gt;
+                {sinStock ? (
+                  'Producto Agotado'
+                ) : (
+                  &lt;&gt;
+                    &lt;i className="bi bi-bag-plus"&gt;&lt;/i&gt; Añadir al carrito
+                  &lt;/&gt;
+                )}
+              &lt;/button&gt;
+            ) : (
+              // VISTA DEL VENDEDOR: CONSULTA DE STOCK, SIN COMPRA
+              &lt;p className="text-center small text-secondary mb-0"&gt;
+                Stock disponible: {Number(producto.stock ?? <span class="branch-1 cbranch-no" title="branch not covered" >0)</span>} unidades
+              &lt;/p&gt;
+            )}
           &lt;/div&gt;
         &lt;/div&gt;
       &lt;/div&gt;
@@ -319,7 +343,7 @@ export default function ProductoCatalogoCard({
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-10-22T19:30:55.426Z
+                at 2026-12-16T06:59:29.256Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

@@ -1,13 +1,6 @@
-
 # Perfulandia-React
 
-## Descripción del proyecto
-
-Perfulandia es una aplicación web de comercio electrónico orientada a la venta de perfumes.
-
-Fue desarrollada como proyecto académico de la asignatura Desarrollo Fullstack II, utilizando React y Vite.
-
-La aplicación permite explorar un catálogo de perfumes, consultar información de los productos, utilizar un carrito de compras y acceder a funcionalidades de administración.
+Frontend de la tienda online **Perfulandia**, desarrollado con React y Vite. Se conecta mediante API REST al backend de microservicios Spring Boot: [Perfulandia-Backend](https://github.com/ruth-90/Perfulandia-Backend).
 
 ## Integrantes del equipo
 
@@ -15,188 +8,118 @@ La aplicación permite explorar un catálogo de perfumes, consultar información
 - Darling
 - Polette
 
-## Tecnologías utilizadas
+## Tecnologías
 
-- React
-- Vite
-- JavaScript
-- HTML5
-- CSS3
-- Bootstrap
-- React Router
-- Vitest
-- React Testing Library
+React 19, Vite, React Router, Bootstrap 5 (diseño responsivo), Axios, Vitest y React Testing Library.
 
-## Funcionalidades implementadas
+## Funcionalidades
 
-### Tienda virtual
-
-- Página de inicio con carruseles y productos destacados.
-- Catálogo de perfumes.
-- Búsqueda y filtrado de productos.
-- Visualización del detalle de cada perfume.
-- Carrito de compras.
-- Control de cantidades según el stock disponible.
-- Formulario de contacto.
+### Tienda
+- Inicio con carruseles y productos destacados, catálogo con búsqueda y filtro por categoría, y detalle de cada perfume.
+- Catálogo y stock leídos desde el backend (`GET /api/v1/productos`).
+- Carrito con control de cantidades según el stock real.
+- Compra que crea el pedido en el backend (`POST /api/v1/pedidos`). El servidor calcula precios, despacho y total.
+- Mis pedidos (`GET /api/v1/pedidos/mis-pedidos`).
+- Formulario de contacto conectado al backend (`POST /api/v1/contactos`).
 - Páginas informativas: Nosotros y Blog.
 
-### Gestión de usuarios
+### Cuentas y sesión
+- Registro (`POST /api/v1/usuarios/registro`) e inicio de sesión con JWT (`POST /api/v1/auth/login`).
+- La sesión se guarda en `sessionStorage`, se mantiene al recargar la página y se cierra al cerrar la pestaña o al pulsar Cerrar sesión.
+- Un interceptor de Axios agrega `Authorization: Bearer <token>` a las solicitudes privadas.
+- **Manejo de tokens vencidos:**
+  - El frontend lee la fecha de vencimiento (`exp`) del JWT; un token vencido no se envía y la sesión se cierra con el aviso "Tu sesión expiró".
+  - Dos minutos antes del vencimiento, si el usuario estuvo activo, el token se renueva automáticamente con `POST /api/v1/auth/renovar`. Tras 15 minutos de inactividad no se renueva.
+  - Si el backend responde 401, la sesión se cierra con el mismo aviso.
 
-- Formulario de registro.
-- Inicio de sesión con cuentas de demostración.
-- Validaciones de campos obligatorios.
-- Validación de formato de RUT y correo electrónico.
-- Restricción de edad mínima de 18 años.
-- Validación de dominios de correo permitidos.
-- Mensajes de error en los formularios.
-- Cierre de sesión.
+### Roles y restricciones de acceso
+| Rol | Al iniciar sesión | Puede | No puede |
+| --- | --- | --- | --- |
+| Cliente | Catálogo | Comprar y ver sus pedidos | Entrar al panel de administración |
+| Vendedor | Pedidos | Ver la lista y el detalle de productos (con su stock) y de pedidos | Ver cualquier otra sección: su menú solo muestra Productos y Pedidos |
+| Administrador | Panel | Administrar productos y usuarios, confirmar inventario de pedidos | — |
+
+- Las rutas protegidas usan el componente `RutaProtegida`: sin sesión envían al login y, con un rol sin permiso, muestran **"Acceso denegado"**.
+- La interfaz oculta las acciones que el rol no puede usar (las secciones visibles por rol están en `src/services/permisos.js`). El backend vuelve a validar cada permiso (401/403).
 
 ### Panel administrativo
+- Panel con indicadores del inventario.
+- Productos: listado, búsqueda, creación, edición y eliminación con la API (`/api/v1/productos`).
+- **Usuarios: mantenedor conectado a la API** (`GET/POST /api/v1/admin/usuarios`, `GET/PUT/DELETE /api/v1/admin/usuarios/{id}`). El administrador elige el tipo de usuario (Cliente, Vendedor o Administrador). La cuenta con la que inició sesión está protegida, también en el backend.
+- Pedidos: confirmación de inventario (`PUT /api/v1/pedidos/{id}/confirmacion`).
 
-- Panel principal con información del inventario.
-- Listado y búsqueda de productos.
-- Creación y modificación de productos.
-- Administración de usuarios.
-- Creación, edición y eliminación de usuarios.
-- Validación de datos y detección de duplicados.
-- Acceso a rutas administrativas según la sesión de demostración.
-- Navegación entre el panel administrativo y la tienda.
+## Validaciones (iguales en frontend y backend)
 
-## Estructura del proyecto
+| Formulario | Reglas |
+| --- | --- |
+| Registro | Nombre ≤ 50, apellidos ≤ 100, RUT con dígito verificador, correo ≤ 100 solo `@duoc.cl`, `@profesor.duoc.cl` o `@gmail.com`, contraseña de 8 a 72 caracteres (≤ 72 bytes), mayor de 18 años |
+| Mantenedor de usuarios | Mismas reglas del registro, más el tipo de usuario. Al editar, la contraseña vacía conserva la actual |
+| Contacto | Nombre ≤ 100, comentario ≤ 500, correo opcional (≤ 100) solo de los dominios permitidos |
 
-El proyecto utiliza una organización basada en componentes de React.
+Las reglas compartidas están en `src/services/validacionesUsuario.js`. Cada campo usa etiquetas asociadas, `autocomplete` y mensajes de error junto al campo.
+
+## Estructura
 
 ```text
 src/
-├── components/    # Componentes reutilizables
-├── pages/         # Páginas de la tienda y administración
-│   └── admin/     # Vistas administrativas
-├── data/          # Datos y configuraciones de demostración
-├── services/      # Funciones de almacenamiento
-├── styles/        # Archivos CSS
-├── test/          # Configuración de pruebas
-├── App.jsx        # Rutas y estado principal
-└── main.jsx       # Punto de entrada
+├── components/   # Componentes reutilizables (Navbar, tarjetas, formularios, RutaProtegida)
+├── pages/        # Páginas de la tienda
+│   └── admin/    # Vistas del panel administrativo
+├── services/     # API (Axios), sesión JWT, renovación del token y validaciones
+├── data/         # Configuración de regiones, comunas y datos de apoyo
+├── styles/       # Hojas de estilo CSS
+├── test/         # Configuración y utilidades de pruebas
+├── App.jsx       # Rutas, sesión y carrito
+└── main.jsx      # Punto de entrada
 ```
 
-## Instalación y ejecución
+## Ejecución
 
-### Requisitos
+**Recomendado (todo el sistema con Docker):** clona este repositorio y [Perfulandia-Backend](https://github.com/ruth-90/Perfulandia-Backend) en la misma carpeta y, desde la carpeta del backend, ejecuta:
 
-- Node.js y npm
-- Visual Studio Code u otro editor de código
-- Navegador web
-
-### 1. Clonar el repositorio
-
-```bash
-git clone https://github.com/ruth-90/Perfulandia-React.git
+```powershell
+powershell -ExecutionPolicy Bypass -File .\evaluar.ps1
 ```
 
-### 2. Ingresar al proyecto
+El script levanta los microservicios, el API Gateway y este frontend en http://localhost:5173.
 
-```bash
-cd Perfulandia-React
-```
-
-### 3. Instalar las dependencias
+**Solo el frontend (con el backend ya en ejecución):**
 
 ```bash
 npm install
-```
-
-### 4. Ejecutar la aplicación
-
-```bash
 npm run dev
 ```
 
-Abrir la dirección local que indique Vite, normalmente:
+En desarrollo, el frontend usa `http://localhost:8080/api/v1` (API Gateway). Para otro origen, define `VITE_API_URL` antes de compilar.
 
-http://localhost:5173/
+## Cuentas de prueba
 
-## Cuentas de demostración
+Se crean automáticamente en el backend al iniciar con `evaluar.ps1`.
 
-### Administrador
-
-- Correo: admin@duoc.cl
-- Contraseña: 1234
-
-### Cliente 1
-
-- Correo: cliente1@gmail.com
-- Contraseña: 1234
-
-### Cliente 2
-
-- Correo: cliente2@duoc.cl
-- Contraseña: 5678
-
-**Nota:** estas credenciales son exclusivamente para demostración académica.
+| Rol | Correo | Contraseña |
+| --- | --- | --- |
+| Administrador | adminprueba@perfulandia.cl | AdminDemo26 |
+| Vendedor | vendedorprueba@perfulandia.cl | VentaDemo26 |
+| Cliente | camila.rojas.demo@duoc.cl | ClienteDemo26 |
+| Cliente | diego.soto.demo@duoc.cl | ClienteDemo26 |
+| Cliente | valentina.vega.demo@duoc.cl | ClienteDemo26 |
 
 ## Pruebas automatizadas
 
-Se implementaron pruebas con Vitest y React Testing Library para comprobar el comportamiento de componentes, páginas, formularios, funcionalidades administrativas y servicios.
-
-Para ejecutar las pruebas:
+Pruebas unitarias y de componentes con **Vitest** (integrado con Vite) y React Testing Library. Las llamadas a la API se simulan con `vi.mock`.
 
 ```bash
-npx vitest run
+npm run test:run        # ejecutar todas las pruebas
+npm run test:coverage   # ejecutar con informe de cobertura
 ```
 
-### Últimos resultados verificados
+Últimos resultados verificados: **33 archivos y 226 pruebas aprobadas**.
 
-- 28 archivos de pruebas aprobados.
-- 184 pruebas automatizadas aprobadas.
-- 0 pruebas fallidas.
+| Cobertura | Porcentaje |
+| --- | --- |
+| Sentencias | 88,57 % |
+| Ramas | 81,45 % |
+| Funciones | 89,14 % |
+| Líneas | 89,98 % |
 
-## Cobertura de pruebas
-
-Para generar el informe de cobertura:
-
-```bash
-npm run test:coverage
-```
-
-Resultados de la última medición:
-
-| Métrica | Cobertura |
-|---|---:|
-| Sentencias | 92,64 % |
-| Condiciones | 86,08 % |
-| Funciones | 91,92 % |
-| Líneas | 92,65 % |
-
-El informe visual se genera en:
-
-```text
-coverage/index.html
-```
-
-En Windows, puede abrirse mediante:
-
-```powershell
-start coverage/index.html
-```
-
-La cobertura muestra qué partes del código fueron ejecutadas durante las pruebas. Un porcentaje alto no garantiza por sí solo que la aplicación esté libre de errores.
-
-## Almacenamiento y limitaciones
-
-Esta versión es un proyecto académico desarrollado principalmente en el frontend.
-
-Se utiliza `localStorage` para persistir información de demostración, como productos, usuarios y carrito de compras.
-
-La sesión administrativa de demostración utiliza `sessionStorage`.
-
-El proyecto no dispone de una autenticación de producción respaldada por un servidor. Las cuentas de demostración se utilizan para comprobar los flujos de inicio de sesión.
-
-## Repositorio
-
-https://github.com/ruth-90/Perfulandia-React
-
-## Proyecto académico
-
-Desarrollo Fullstack II — Duoc UC
-
-2026
+Las pruebas cubren, entre otros, la sesión y el vencimiento del JWT, la renovación automática del token, las restricciones por rol, el mantenedor de usuarios con la API y las validaciones de los formularios.
