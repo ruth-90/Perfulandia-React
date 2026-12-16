@@ -36,24 +36,24 @@ React 19, Vite, React Router, Bootstrap 5 (diseño responsivo), Axios, Vitest y 
 | Rol | Al iniciar sesión | Puede | No puede |
 | --- | --- | --- | --- |
 | Cliente | Catálogo | Comprar y ver sus pedidos | Entrar al panel de administración |
-| Vendedor | Pedidos | Ver todos los pedidos y consultar el stock del catálogo | Usar el carrito, comprar, confirmar pedidos ni entrar al panel |
+| Vendedor | Pedidos | Ver la lista y el detalle de productos (con su stock) y de pedidos | Ver cualquier otra sección: su menú solo muestra Productos y Pedidos |
 | Administrador | Panel | Administrar productos y usuarios, confirmar inventario de pedidos | — |
 
 - Las rutas protegidas usan el componente `RutaProtegida`: sin sesión envían al login y, con un rol sin permiso, muestran **"Acceso denegado"**.
-- La interfaz oculta las acciones que el rol no puede usar (por ejemplo, el carrito y "Añadir al carrito" para el vendedor). El backend vuelve a validar cada permiso (401/403).
+- La interfaz oculta las acciones que el rol no puede usar (las secciones visibles por rol están en `src/services/permisos.js`). El backend vuelve a validar cada permiso (401/403).
 
 ### Panel administrativo
 - Panel con indicadores del inventario.
 - Productos: listado, búsqueda, creación, edición y eliminación con la API (`/api/v1/productos`).
-- **Usuarios: mantenedor conectado a la API** (`GET/POST /api/v1/admin/usuarios`, `GET/PUT/DELETE /api/v1/admin/usuarios/{id}`). Crea y edita cuentas de cliente; las cuentas de vendedor y administrador aparecen como protegidas, igual que en el backend.
+- **Usuarios: mantenedor conectado a la API** (`GET/POST /api/v1/admin/usuarios`, `GET/PUT/DELETE /api/v1/admin/usuarios/{id}`). El administrador elige el tipo de usuario (Cliente, Vendedor o Administrador). La cuenta con la que inició sesión está protegida, también en el backend.
 - Pedidos: confirmación de inventario (`PUT /api/v1/pedidos/{id}/confirmacion`).
 
 ## Validaciones (iguales en frontend y backend)
 
 | Formulario | Reglas |
 | --- | --- |
-| Registro | Nombre ≤ 50, apellidos ≤ 100, RUT con dígito verificador, correo válido ≤ 150, contraseña de 8 a 72 caracteres (≤ 72 bytes), mayor de 18 años |
-| Mantenedor de usuarios | Mismas reglas del registro y correo solo `@duoc.cl`, `@profesor.duoc.cl` o `@gmail.com` |
+| Registro | Nombre ≤ 50, apellidos ≤ 100, RUT con dígito verificador, correo ≤ 100 solo `@duoc.cl`, `@profesor.duoc.cl` o `@gmail.com`, contraseña de 8 a 72 caracteres (≤ 72 bytes), mayor de 18 años |
+| Mantenedor de usuarios | Mismas reglas del registro, más el tipo de usuario. Al editar, la contraseña vacía conserva la actual |
 | Contacto | Nombre ≤ 100, comentario ≤ 500, correo opcional (≤ 100) solo de los dominios permitidos |
 
 Las reglas compartidas están en `src/services/validacionesUsuario.js`. Cada campo usa etiquetas asociadas, `autocomplete` y mensajes de error junto al campo.
@@ -113,13 +113,13 @@ npm run test:run        # ejecutar todas las pruebas
 npm run test:coverage   # ejecutar con informe de cobertura
 ```
 
-Últimos resultados verificados: **33 archivos y 220 pruebas aprobadas**.
+Últimos resultados verificados: **33 archivos y 226 pruebas aprobadas**.
 
 | Cobertura | Porcentaje |
 | --- | --- |
-| Sentencias | 88,49 % |
-| Ramas | 81,70 % |
-| Funciones | 88,88 % |
-| Líneas | 89,83 % |
+| Sentencias | 88,57 % |
+| Ramas | 81,45 % |
+| Funciones | 89,14 % |
+| Líneas | 89,98 % |
 
 Las pruebas cubren, entre otros, la sesión y el vencimiento del JWT, la renovación automática del token, las restricciones por rol, el mantenedor de usuarios con la API y las validaciones de los formularios.
