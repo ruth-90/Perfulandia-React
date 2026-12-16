@@ -1,6 +1,6 @@
 # Perfulandia-React
 
-Frontend de la tienda online **Perfulandia** (DSY1104 Desarrollo Fullstack II), desarrollado con React y Vite. Se conecta mediante API REST al backend de microservicios Spring Boot: [Perfulandia-Backend](https://github.com/ruth-90/Perfulandia-Backend).
+Frontend de la tienda online **Perfulandia**, desarrollado con React y Vite. Se conecta mediante API REST al backend de microservicios Spring Boot: [Perfulandia-Backend](https://github.com/ruth-90/Perfulandia-Backend).
 
 ## Integrantes del equipo
 
