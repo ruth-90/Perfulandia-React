@@ -23,9 +23,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">97.67% </span>
+                <span class="strong">97.77% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>42/43</span>
+                <span class='fraction'>44/45</span>
             </div>
         
             
@@ -44,9 +44,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">97.22% </span>
+                <span class="strong">97.36% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>35/36</span>
+                <span class='fraction'>37/38</span>
             </div>
         
             
@@ -354,7 +354,12 @@
 <a name='L289'></a><a href='#L289'>289</a>
 <a name='L290'></a><a href='#L290'>290</a>
 <a name='L291'></a><a href='#L291'>291</a>
-<a name='L292'></a><a href='#L292'>292</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L292'></a><a href='#L292'>292</a>
+<a name='L293'></a><a href='#L293'>293</a>
+<a name='L294'></a><a href='#L294'>294</a>
+<a name='L295'></a><a href='#L295'>295</a>
+<a name='L296'></a><a href='#L296'>296</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -370,6 +375,8 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">29x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">29x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -574,6 +581,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">52x</span>
 <span class="cline-any cline-yes">52x</span>
+<span class="cline-any cline-yes">52x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -650,6 +658,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import AdminSidebar from '../../components/AdminSidebar.jsx'
 import { eliminarUsuarioApi, listarUsuariosApi } from '../../services/usuariosApi.js'
+import { leerSesion } from '../../services/sesion.js'
 import { limpiarRut } from '../../services/validacionesUsuario.js'
 &nbsp;
 const etiquetaRol = {
@@ -659,10 +668,12 @@ const etiquetaRol = {
 }
 &nbsp;
 // ADMINISTRACIÓN DE USUARIOS CONECTADA A /api/v1/admin/usuarios
-// El backend solo permite editar y eliminar cuentas CLIENTE; las cuentas de
-// vendedor y administrador se muestran como protegidas.
+// Se gestionan cuentas de los tres roles. La cuenta con la que se inició sesión
+// está protegida, también en el backend, para no perder el acceso al panel.
 export default function AdminUsuarios() {
   const location = useLocation()
+&nbsp;
+  const correoSesion = leerSesion()?.correo?.toLowerCase()
 &nbsp;
   const [usuarios, setUsuarios] = useState([])
   const [cargando, setCargando] = useState(true)
@@ -687,7 +698,7 @@ export default function AdminUsuarios() {
     limpiarRut(usuario.rut).includes(textoBusqueda)
   )
 &nbsp;
-  // ELIMINAR UN CLIENTE EN EL BACKEND
+  // ELIMINAR UNA CUENTA EN EL BACKEND
   async function eliminarUsuario(usuario) {
     const confirmar = window.confirm(
       `¿Estás segura de eliminar al usuario ${usuario.nombre}?`
@@ -704,7 +715,7 @@ export default function AdminUsuarios() {
     } catch (fallo) {
       const estado = fallo.response?.status
       setError(estado === 403
-        ? 'Solo se pueden eliminar cuentas de clientes.'
+        ? 'No puedes eliminar tu propia cuenta.'
         : <span class="branch-1 cbranch-no" title="branch not covered" >'No se pudo eliminar el usuario.')</span>
     } finally {
       setEliminando(null)
@@ -864,6 +875,7 @@ export default function AdminUsuarios() {
                   ) : (
                     usuariosFiltrados.map(usuario =&gt; {
                       const esCliente = usuario.rol === 'CLIENTE'
+                      const esPropia = usuario.correo.toLowerCase() === correoSesion
                       return (
                         &lt;tr key={usuario.id}&gt;
 &nbsp;
@@ -877,9 +889,9 @@ export default function AdminUsuarios() {
                             &lt;/span&gt;
                           &lt;/td&gt;
 &nbsp;
-                          {/* ACCIONES: SOLO CUENTAS CLIENTE */}
+                          {/* ACCIONES: TODAS LAS CUENTAS, EXCEPTO LA PROPIA */}
                           &lt;td className="text-center"&gt;
-                            {esCliente ? (
+                            {!esPropia ? (
                               &lt;div className="d-flex gap-2 justify-content-center"&gt;
 &nbsp;
                                 {/* EDITAR USUARIO */}
@@ -906,9 +918,9 @@ export default function AdminUsuarios() {
 &nbsp;
                               &lt;/div&gt;
                             ) : (
-                              &lt;small className="text-secondary" title="El backend solo permite modificar cuentas de clientes"&gt;
+                              &lt;small className="text-secondary" title="No puedes modificar ni eliminar la cuenta con la que iniciaste sesión"&gt;
                                 &lt;i className="bi bi-lock me-1" aria-hidden="true"&gt;&lt;/i&gt;
-                                Cuenta protegida
+                                Tu cuenta
                               &lt;/small&gt;
                             )}
                           &lt;/td&gt;
@@ -943,7 +955,7 @@ export default function AdminUsuarios() {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-11T20:52:29.906Z
+                at 2026-12-16T06:59:29.256Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

@@ -23,30 +23,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">67.61% </span>
+                <span class="strong">68.22% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>71/105</span>
+                <span class='fraction'>73/107</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">50% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>35/70</span>
+                <span class='fraction'>37/74</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">79.41% </span>
+                <span class="strong">80% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>27/34</span>
+                <span class='fraction'>28/35</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">70% </span>
+                <span class="strong">70.58% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>70/100</span>
+                <span class='fraction'>72/102</span>
             </div>
         
             
@@ -662,7 +662,12 @@
 <a name='L597'></a><a href='#L597'>597</a>
 <a name='L598'></a><a href='#L598'>598</a>
 <a name='L599'></a><a href='#L599'>599</a>
-<a name='L600'></a><a href='#L600'>600</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L600'></a><a href='#L600'>600</a>
+<a name='L601'></a><a href='#L601'>601</a>
+<a name='L602'></a><a href='#L602'>602</a>
+<a name='L603'></a><a href='#L603'>603</a>
+<a name='L604'></a><a href='#L604'>604</a>
+<a name='L605'></a><a href='#L605'>605</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -700,19 +705,24 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">16x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">16x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">16x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">16x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">16x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">16x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">16x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">16x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">16x</span>
+<span class="cline-any cline-yes">64x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">16x</span>
 <span class="cline-any cline-yes">5x</span>
@@ -1262,7 +1272,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">&nbsp;
-import { Routes, Route, Link, useLocation } from 'react-router'
+import { Routes, Route, Link, Navigate, useLocation } from 'react-router'
 import { useState, useEffect } from 'react'
 &nbsp;
 import Navbar from './components/Navbar.jsx'
@@ -1295,6 +1305,7 @@ import { productosApi } from './services/api.js'
 import { eventoSesion, guardarSesion, leerSesion, tomarAvisoSesion } from './services/sesion.js'
 import { obtenerProductosApi } from './services/productosApi.js'
 import { useSesionSegura } from './services/useSesionSegura.js'
+import { esVendedor } from './services/permisos.js'
 &nbsp;
 import './App.css'
 &nbsp;
@@ -1311,7 +1322,11 @@ export default function App() {
   const [avisoSesion, setAvisoSesion] = useState(tomarAvisoSesion)
 &nbsp;
   // EL VENDEDOR SOLO CONSULTA: NO COMPRA NI USA EL CARRITO
-  const puedeComprar = usuarioActivo?.rol !== 'VENDEDOR'
+  const puedeComprar = !esVendedor(usuarioActivo?.rol)
+&nbsp;
+  // LAS SECCIONES DE LA TIENDA QUE NO SON DEL VENDEDOR MUESTRAN "ACCESO DENEGADO"
+  const soloTienda = pagina =&gt;
+    esVendedor(usuarioActivo?.rol) ? <span class="branch-0 cbranch-no" title="branch not covered" >&lt;AccesoDenegado rol={usuarioActivo.rol} /&gt; : pagina</span>
 &nbsp;
   useEffect(() =&gt; {
     const <span class="fstat-no" title="function not covered" >actualizarSesion = () =&gt; {</span>
@@ -1709,7 +1724,7 @@ export default function App() {
           {/* PÁGINA PRINCIPAL */}
           &lt;Route
             path="/"
-            element={&lt;Inicio /&gt;}
+            element={esVendedor(usuarioActivo?.rol) ? <span class="branch-0 cbranch-no" title="branch not covered" >&lt;Navigate to="/pedidos" replace /&gt; : &lt;I</span>nicio /&gt;}
           /&gt;
 &nbsp;
 &nbsp;
@@ -1740,12 +1755,12 @@ export default function App() {
           {/* NOSOTROS Y CONTACTO */}
           &lt;Route
             path="/nosotros"
-            element={&lt;Nosotros /&gt;}
+            element={soloTienda(&lt;Nosotros /&gt;)}
           /&gt;
 &nbsp;
           &lt;Route
             path="/contacto"
-            element={&lt;Contacto /&gt;}
+            element={soloTienda(&lt;Contacto /&gt;)}
           /&gt;
 &nbsp;
 &nbsp;
@@ -1763,14 +1778,14 @@ export default function App() {
           {/* REGISTRO */}
           &lt;Route
             path="/registro"
-            element={&lt;Registro /&gt;}
+            element={soloTienda(&lt;Registro /&gt;)}
           /&gt;
 &nbsp;
 &nbsp;
           {/* BLOG */}
           &lt;Route
             path="/blogs"
-            element={&lt;Blogs /&gt;}
+            element={soloTienda(&lt;Blogs /&gt;)}
           /&gt;
 &nbsp;
 &nbsp;
@@ -1855,7 +1870,7 @@ export default function App() {
 &nbsp;
 &nbsp;
       {/* PIE DE PÁGINA DE LA TIENDA */}
-      {!esAdmin &amp;&amp; &lt;Footer /&gt;}
+      {!esAdmin &amp;&amp; &lt;Footer rol={usuarioActivo?.rol} /&gt;}
 &nbsp;
     &lt;/div&gt;
   )
@@ -1867,7 +1882,7 @@ export default function App() {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-11T20:52:29.906Z
+                at 2026-12-16T06:59:29.256Z
             </div>
         <script src="../prettify.js"></script>
         <script>

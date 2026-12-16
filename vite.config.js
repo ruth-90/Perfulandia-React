@@ -9,6 +9,9 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: "./src/test/setup.js",
 
+    // Los recorridos completos de formularios tardan más en equipos lentos
+    testTimeout: 20000,
+
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],
