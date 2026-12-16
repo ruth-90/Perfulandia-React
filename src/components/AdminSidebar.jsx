@@ -28,7 +28,6 @@ export default function AdminSidebar() {
 
       {/* MENÚ DE NAVEGACIÓN */}
       <nav className="admin-menu">
-        <NavLink className="d-block px-3 py-2" to="/pedidos">Pedidos</NavLink>
         {/* INICIO / DASHBOARD */}
         <NavLink
           to="/admin"
@@ -39,6 +38,17 @@ export default function AdminSidebar() {
         >
           <i className="bi bi-house-door"></i>
           <span>Inicio</span>
+        </NavLink>
+
+        {/* PEDIDOS */}
+        <NavLink
+          to="/pedidos"
+          className={({ isActive }) =>
+            `admin-menu-link ${isActive ? 'active' : ''}`
+          }
+        >
+          <i className="bi bi-receipt"></i>
+          <span>Pedidos</span>
         </NavLink>
 
         {/* SECCIÓN PRODUCTOS (DARLING) */}

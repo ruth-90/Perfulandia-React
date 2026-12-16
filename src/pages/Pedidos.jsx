@@ -40,7 +40,12 @@ export default function Pedidos({ rol }) {
   return (
     <section className="container py-5">
       <h1>{esCliente ? 'Mis pedidos' : 'Pedidos'}</h1>
-      {rol === 'ADMINISTRADOR' && <Link to="/admin">Volver al panel</Link>}
+      {rol === 'ADMINISTRADOR' && (
+        <Link to="/admin" className="btn btn-outline-perfulandia btn-sm mb-3">
+          <i className="bi bi-arrow-left me-1" aria-hidden="true"></i>
+          Volver al panel
+        </Link>
+      )}
       {error && <p role="alert" className="alert alert-danger mt-3">{error}</p>}
       {!pedidos && !error && <p role="status">Cargando pedidos…</p>}
       {pedidos?.length === 0 && <p>Todavía no hay pedidos.</p>}

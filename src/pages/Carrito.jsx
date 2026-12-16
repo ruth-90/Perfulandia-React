@@ -304,7 +304,7 @@ export default function Carrito({
               </div>
 
               {!usuarioActivo && (
-                <p className="alert alert-info">
+                <p className="alert aviso-perfulandia">
                   <Link to="/login" state={{ volverAlCarrito: true }}>Inicia sesión</Link> para enviar tu pedido.
                 </p>
               )}
