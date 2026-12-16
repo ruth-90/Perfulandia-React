@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { registrarUsuario } from '../services/api.js'
-import { rutValido } from '../services/validacionesUsuario.js'
+import { dominioPermitido, rutValido } from '../services/validacionesUsuario.js'
 
 import { regionesComunas, formatearFecha, validarFechaNacimiento } from '../data/usuariosConfig.js'
 
@@ -89,14 +89,18 @@ export default function RegistroForm() {
           return 'El correo electrónico es obligatorio.'
         }
 
-        if (correo.length > 150) {
-          return 'El correo no puede superar los 150 caracteres.'
+        if (correo.length > 100) {
+          return 'El correo no puede superar los 100 caracteres.'
         }
 
         const formato = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
         if (!formato.test(correo)) {
           return 'Ingresa un correo electrónico válido.'
+        }
+
+        if (!dominioPermitido(correo)) {
+          return 'Solo se permiten correos @duoc.cl, @profesor.duoc.cl o @gmail.com.'
         }
 
         return ''
@@ -350,13 +354,17 @@ export default function RegistroForm() {
           name="correo"
           className={claseCampo('correo')}
           placeholder="ejemplo@gmail.com"
-          maxLength={150}
+          maxLength={100}
           autoComplete="email"
           value={datos.correo}
           onChange={manejarCambio}
           onBlur={manejarBlur}
+          aria-describedby="ayudaCorreo"
         />
 
+        <div id="ayudaCorreo" className="form-text">
+          Correos permitidos: @duoc.cl, @profesor.duoc.cl o @gmail.com.
+        </div>
 
         {errores.correo && (
           <div className="text-danger small mt-1">

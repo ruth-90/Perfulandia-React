@@ -6,7 +6,7 @@
 export const LIMITES_USUARIO = {
   nombre: 50,
   apellidos: 100,
-  correo: 150,
+  correo: 100,
   telefono: 20,
   direccion: 255,
   region: 100,
@@ -20,11 +20,11 @@ export function limpiarRut(rut) {
   return String(rut ?? '').trim().replace(/\./g, '').replace(/-/g, '').toUpperCase()
 }
 
-// MISMA REGLA QUE UsuarioService.validarRut: cuerpo de 1 a 8 dígitos,
+// MISMA REGLA QUE UsuarioService.validarRut: cuerpo de 6 a 8 dígitos,
 // dígito verificador 0-9 o K calculado con módulo 11 y cuerpo distinto de 0.
 export function rutValido(rut) {
   const limpio = limpiarRut(rut)
-  if (!/^[0-9]{1,8}[0-9K]$/.test(limpio)) return false
+  if (!/^[0-9]{6,8}[0-9K]$/.test(limpio)) return false
 
   const cuerpo = limpio.slice(0, -1)
   const digito = limpio.slice(-1)
@@ -45,8 +45,8 @@ export function correoValido(correo) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)
 }
 
-// DOMINIOS PERMITIDOS EN EL MANTENEDOR DE USUARIOS
-// Mismos que UsuarioService.DOMINIOS_ADMINISTRACION en el backend.
+// DOMINIOS PERMITIDOS EN EL REGISTRO Y EN EL MANTENEDOR DE USUARIOS
+// Mismos que RegistroUsuarioRequest y UsuarioService en el backend.
 export const DOMINIOS_PERMITIDOS = ['@duoc.cl', '@profesor.duoc.cl', '@gmail.com']
 
 export function dominioPermitido(correo) {

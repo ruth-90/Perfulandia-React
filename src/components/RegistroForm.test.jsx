@@ -262,6 +262,20 @@ describe("RegistroForm - Perfulandia", () => {
     // PRUEBA 4: RUT DUPLICADO
     // =========================================
 
+    test("rechaza correos de dominios no permitidos", async () => {
+
+        const user = userEvent.setup();
+        render(<RegistroForm />);
+
+        const correo = screen.getByLabelText("Correo electrónico");
+        await user.type(correo, "maria@hotmail.com");
+        await user.tab();
+
+        expect(
+            screen.getByText("Solo se permiten correos @duoc.cl, @profesor.duoc.cl o @gmail.com.")
+        ).toBeInTheDocument();
+    });
+
     test("rechaza correos con formato incorrecto", async () => {
 
         // PREPARAR

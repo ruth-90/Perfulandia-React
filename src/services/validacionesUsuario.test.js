@@ -17,6 +17,7 @@ describe('validacionesUsuario - mismas reglas que usuario-service', () => {
     ['17925392-5', true],
     ['10000051', false],
     ['0-0', false],
+    ['12345-5', false],
     ['123456789K', false],
     ['ABC', false],
     ['', false]
@@ -29,7 +30,7 @@ describe('validacionesUsuario - mismas reglas que usuario-service', () => {
   })
 
   test('aplica los largos del DTO del backend', () => {
-    expect(LIMITES_USUARIO).toMatchObject({ nombre: 50, apellidos: 100, correo: 150, telefono: 20, direccion: 255, passwordMin: 8, passwordMax: 72 })
+    expect(LIMITES_USUARIO).toMatchObject({ nombre: 50, apellidos: 100, correo: 100, telefono: 20, direccion: 255, passwordMin: 8, passwordMax: 72 })
   })
 
   test('valida la contraseña en caracteres y en bytes', () => {
